@@ -1,4 +1,4 @@
-<!-- code-map-sha: 82432672e812 | commit: a96b817 -->
+<!-- code-map-sha: 02808ea6d343 | commit: 2484959 -->
 
 # Code Map (Agent Navigation)
 
@@ -7,9 +7,9 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 
 ## Summary
 
-- Files indexed: 78
-- Total lines indexed: 17,496
-- Anchor index emitted for files over 300 lines: 26
+- Files indexed: 80
+- Total lines indexed: 17,976
+- Anchor index emitted for files over 300 lines: 27
 
 ### Areas
 
@@ -24,7 +24,7 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 | `src/components/history` | 1 | 371 |
 | `src/components/library` | 3 | 635 |
 | `src/components/onboarding` | 1 | 268 |
-| `src/components/scenes` | 9 | 831 |
+| `src/components/scenes` | 11 | 1,309 |
 | `src/components/settings` | 2 | 586 |
 | `src/components/sound` | 1 | 268 |
 | `src/components/sprint` | 1 | 360 |
@@ -32,7 +32,7 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 | `src/components/ui` | 1 | 72 |
 | `src/lib` | 21 | 4,693 |
 | `src/stores` | 7 | 1,817 |
-| `src/styles` | 5 | 1,476 |
+| `src/styles` | 5 | 1,478 |
 | `src/test` | 1 | 6 |
 | `src/types` | 1 | 213 |
 
@@ -109,8 +109,10 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 
 | File | Lines | Purpose |
 |---|---:|---|
-| `SceneStage.tsx` | 174 | Uniform pixel-art stage with crossfade and Living Scene overlays |
+| `scenePainters.ts` | 363 | 320x180 pixel-art atmospheric animation painters for all 6 scenes |
+| `SceneStage.tsx` | 183 | Uniform pixel-art stage with crossfade and Living Scene overlays |
 | `ScenePicker.tsx` | 153 | Slide-over scene selector drawer (zero floating pills) |
+| `SceneCanvasLayer.tsx` | 106 | 15 FPS 320x180 pixelated atmospheric canvas overlay |
 | `overlays/NeonDeskOverlay.tsx` | 80 | Living Scene overlay for Neon Desk |
 | `overlays/RainyCafeOverlay.tsx` | 80 | Living Scene overlay for Rainy Cafe |
 | `overlays/NightForestOverlay.tsx` | 76 | Living Scene overlay for Night Forest |
@@ -198,7 +200,7 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 |---|---:|---|
 | `studio.css` | 473 | 3-pane Studio layout, 2-row dark bubble menu, book header, find bar |
 | `editor.css` | 419 | TipTap ProseMirror typography, toolbar, bubble menu, and mode styles |
-| `scenes.css` | 294 | 16-color palettes, SceneStage, Living Scene rules, and ambient motion |
+| `scenes.css` | 296 | 16-color palettes, SceneStage, Living Scene rules, and ambient motion |
 | `app.css` | 180 | Base layout, typography, accessibility, and responsive primitives |
 | `tokens.css` | 110 | Lantern soft iOS design tokens (Night, Paper, Typography, Accents) |
 
@@ -343,6 +345,16 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 - 24: `LanternEditorSavePayload` | 30: `BookHeaderProps` | 37: `LanternEditorProps`
 - 64: `getModePlaceholder` | 68: `LanternEditor` | 298: `handleVisibilityChange`
 - 304: `handlePageHide`
+
+### `src/components/scenes/scenePainters.ts` (363 lines)
+
+- 12: `ScenePaintContext` | 20: `px` | 35: `hash`
+- 40: `pick` | 44: `paintEmberCabin` | 62: `cycle`
+- 87: `x` | 88: `y` | 102: `paintRainyCafe`
+- 115: `t` | 158: `paintNightForest` | 165: `mx`
+- 195: `paintLamplightField` | 211: `shootPhase` | 250: `paintNeonDesk`
+- 298: `paintFujiWindow` | 308: `cx` | 327: `pxX`
+- 328: `pxY` | 333: `birdCycle` | 358: `paintSceneFrame`
 
 ### `src/lib/export.ts` (362 lines)
 

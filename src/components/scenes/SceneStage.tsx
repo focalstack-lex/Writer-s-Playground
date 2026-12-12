@@ -10,6 +10,7 @@ import { LamplightFieldOverlay } from "./overlays/LamplightFieldOverlay";
 import { NeonDeskOverlay } from "./overlays/NeonDeskOverlay";
 import { NightForestOverlay } from "./overlays/NightForestOverlay";
 import { RainyCafeOverlay } from "./overlays/RainyCafeOverlay";
+import { SceneCanvasLayer } from "./SceneCanvasLayer";
 
 export interface SceneStageProps {
   sceneId: SceneId;
@@ -162,6 +163,14 @@ export function SceneStage({
           loading={isFull ? "eager" : "lazy"}
           className="lantern-scene-base-img"
         />
+        {isFull && (
+          <SceneCanvasLayer
+            sceneId={activeScene.id}
+            momentum={effectiveMomentum}
+            sprintProgress={effectiveSprint}
+            paused={isTabHidden}
+          />
+        )}
         {isFull && <ActiveOverlay />}
       </div>
 

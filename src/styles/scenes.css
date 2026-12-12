@@ -73,9 +73,11 @@
 .lantern-scene-layer { position: absolute; inset: 0; }
 .lantern-scene-layer-departing { z-index: 1; }
 .lantern-scene-layer-entering { z-index: 2; animation: lantern-scene-crossfade 1.2s ease both; }
-.lantern-scene-base-img {
+.lantern-scene-base-img,
+.lantern-scene-canvas {
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: cover; image-rendering: pixelated; display: block;
+  pointer-events: none;
 }
 .lantern-overlay,
 .lantern-scene-overlay-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }

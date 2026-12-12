@@ -159,3 +159,16 @@ Replaced procedural oscillator audio with real recorded open-source audio packs 
 Verification:
 - `npm run map:code:check`: PASS (`82432672e812`)
 - `npm run typecheck`, `npm run lint`, `npm test` (10 files, 87/87), `npm run build` (2.83s), `npm run verify:ui` (10/10, 0 console/page errors): PASS.
+
+## [2026-12-12] Upgraded all 6 background animations with 320x180 pixel-art canvas engine
+
+Added a dedicated 15 FPS `320 x 180` pixelated `<canvas>` atmospheric overlay (`SceneCanvasLayer.tsx` + `scenePainters.ts`) wired into `SceneStage.tsx`, reading each scene's CSS palette tokens (`--c-0` to `--c-15`), pausing on `document.hidden` and `prefers-reduced-motion: reduce`, and responding live to `--momentum` and `--sprint-progress`:
+
+- `ember-cabin`: twinkling night stars, rising chimney smoke puffs, flickering warm embers, drifting forest snow/dust motes, and organic window shimmer.
+- `rainy-cafe`: multi-depth diagonal glass rain streaks, window-sill splashes, trickling condensation droplets, pendant lamp shimmer, and rising coffee cup steam curls.
+- `night-forest`: drifting moonlit mist ribbons, 18 to 32 pulsing bioluminescent fireflies with pixel halos, and rising fern spores.
+- `lamplight-field`: twinkling starry sky, periodic quiet shooting star, warm orbiting streetlamp moths, windblown grass seeds, and rolling wind gusts across grass tips.
+- `neon-desk`: rainy city window streaks, blinking distant skyscraper beacons, moving CRT phosphor scanline sweep, scrolling pixel code lines, blinking cursor, and pulsing hardware LEDs.
+- `fuji-window`: drifting dusk clouds, emerging twilight stars, floating evening breeze petals, distant gliding bird pair, and warm corner desk lamp pulse.
+
+Verification: `npm run map:code:check` (`02808ea6d343`), `npm run typecheck`, `npm run lint`, `npm test` (10 files, 87/87), `npm run build` (2.68s), and `npm run verify:ui` (10/10 PASS, 0 console/page errors; evidence in `reports/ui-verification/2026-12-12T15-18-21`).
