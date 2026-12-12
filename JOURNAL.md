@@ -55,3 +55,21 @@ Verification:
 - `npm test`: PASS (5 files, 39/39 tests)
 - `npm run build`: PASS (4.52s)
 - `npm run verify:ui`: PASS (12/12 checks across 1440x900, 1280x720, 390x844, quantized 320x180 WebP and 6 160x90 thumbs verified loaded, reload persistence verified, Night/Paper + drawers + zero console/page errors; evidence in `reports/ui-verification/2026-12-12T12-43-51`).
+
+## [2026-12-12] Wave 2 integrated and Lantern v1 verified
+
+Integrated all 3 parallel Wave 2 agents (`Sound Engine`, `Modes & Screenplay`, `Momentum & Sprint`), added offline PWA shell support, split production chunks, and verified the full v1 surface:
+
+- Sound Engine: self-contained procedural Web Audio `SoundEngine` (`src/lib/sound.ts`), 5 typing packs (5 timbre variants + distinct Enter + +/-5% pitch jitter + softer Spacebar + modifier/repeat/IME filtering), 6 procedural seamless scene ambience loops with 1.5s crossfades, sprint completion chime, gesture-gated `useSound` store, `SoundMixerPopover`, and `docs/licenses/audio.md`.
+- Modes and Screenplay: canonical 6-mode registry (`src/lib/modes.ts`), starter templates (`src/lib/templates.ts`), `ScreenplayExtension` (`src/components/editor/extensions/screenplay.ts` handling `INT.`/`EXT.`, character, parenthetical, dialogue, transition, and Tab/Shift+Tab cycling), responsive Courier Prime screenplay indents in `src/styles/editor.css`, and `ModeSwitchDialog` with automatic `before-mode-change` snapshot.
+- Momentum and Sprint: pure `src/lib/momentum.ts` (inserted-char-only 60s rolling window vs 30 wpm target, ~10s rise / ~45s decay, deletions ignored, 10s sprint hold + 5s ease-back), 2 Hz `useMomentum` hook wired to `SceneStage`, `useSprint` store, and `SprintWidget` with SVG progress ring and chime trigger.
+- Offline PWA and chunking: replaced `vite-plugin-pwa` (empirical root cause: upstream `workbox-build` `generateSW` fails on unescaped apostrophes in `Writer's Environment` paths) with a native `public/sw.js` + `public/manifest.webmanifest` caching the shell, fonts, and all 12 scene WebPs; configured function-form `manualChunks` (`index` 43.56 kB gz, `vendor` 83.70 kB gz, `tiptap` 123.83 kB gz).
+- Visual polish fix from screenshot inspection: wrapped `.lantern-icon-btn` and component primitives in `@layer components` in `src/styles/app.css` so Tailwind v4 `md:hidden` hides the mobile menu toggle on desktop.
+
+Verification:
+- `npm run map:code:check`: PASS (`d0e1a2303f74`)
+- `npm run typecheck`: PASS
+- `npm run lint`: PASS (all `lantern/*` invariants clean)
+- `npm test`: PASS (8 files, 82/82 tests)
+- `npm run build`: PASS (2.72s, zero chunk size warnings)
+- `npm run verify:ui`: PASS (15/15 checks across desktop 1440x900, laptop 1280x720, mobile 390x844, live `--momentum` rise, SoundMixerPopover, SprintWidget, ModeSwitchDialog -> Screenplay, ScenePicker with 6 160x90 thumbs, Night/Paper, Settings/VersionHistory, reload persistence, reduced motion, zero console/page errors; evidence in `reports/ui-verification/2026-12-12T12-59-44`).

@@ -1,5 +1,5 @@
 // =============================================
-// vite.config.ts - Vite build and dev server config
+// vite.config.ts - Vite build and manual chunking
 // =============================================
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
@@ -11,6 +11,26 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": resolve(__dirname, "src"),
+    },
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules/@tiptap") || id.includes("node_modules/prosemirror")) {
+            return "tiptap";
+          }
+          if (
+            id.includes("node_modules/react") ||
+            id.includes("node_modules/dexie") ||
+            id.includes("node_modules/zustand") ||
+            id.includes("node_modules/lucide-react")
+          ) {
+            return "vendor";
+          }
+          return undefined;
+        },
+      },
     },
   },
   server: {

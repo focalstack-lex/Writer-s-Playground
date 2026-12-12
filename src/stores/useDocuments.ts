@@ -7,6 +7,7 @@ import { db, loadSettings, requestPersistentStorage, saveSettings } from "@/lib/
 import { extractPlainText } from "@/lib/export";
 import { countWords, validateAndParseImportFile } from "@/lib/import";
 import { saveSnapshot } from "@/lib/snapshots";
+import { getBlankDocumentContent, getModeTemplate } from "@/lib/templates";
 import {
   CURRENT_SCHEMA_VERSION,
   type Doc,
@@ -58,72 +59,8 @@ export interface DocumentsState {
   importDocFiles: (files: FileList | File[]) => Promise<ImportDocsSummary>;
 }
 
-const heading = (level: number, text: string): JSONContent => ({
-  type: "heading",
-  attrs: { level },
-  content: [{ type: "text", text }],
-});
-
-const para = (text?: string): JSONContent =>
-  text ? { type: "paragraph", content: [{ type: "text", text }] } : { type: "paragraph" };
-
 function buildStarterTemplate(mode: WritingMode): { title: string; contentJSON: JSONContent } {
-  const todayLabel = new Date().toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
-
-  switch (mode) {
-    case "fiction":
-      return { title: "Chapter One", contentJSON: { type: "doc", content: [heading(1, "Chapter One"), para("Begin where the light first catches the room.")] } };
-    case "essay":
-      return { title: "Untitled Essay", contentJSON: { type: "doc", content: [heading(1, "Untitled Essay"), para("State the question or thesis you want to explore.")] } };
-    case "poem":
-      return {
-        title: "Untitled Poem",
-        contentJSON: {
-          type: "doc",
-          content: [
-            heading(1, "Untitled Poem"),
-            {
-              type: "paragraph",
-              content: [
-                { type: "text", text: "A first line left open to the dark," },
-                { type: "hardBreak" },
-                { type: "text", text: "a second waiting for its echo." },
-              ],
-            },
-          ],
-        },
-      };
-    case "journal":
-      return {
-        title: todayLabel,
-        contentJSON: { type: "doc", content: [heading(1, todayLabel), para()] },
-      };
-    case "blog":
-      return {
-        title: "Untitled Post",
-        contentJSON: {
-          type: "doc",
-          content: [heading(1, "Untitled Post"), heading(2, "Opening thought"), para()],
-        },
-      };
-    case "screenplay":
-      return {
-        title: "Untitled Script",
-        contentJSON: {
-          type: "doc",
-          content: [
-            para("FADE IN:"),
-            para("INT. QUIET ROOM - NIGHT"),
-            para("A single desk lamp casts warm light over an open notebook."),
-          ],
-        },
-      };
-  }
+  return getModeTemplate(mode);
 }
 
 const sortUpdatedDesc = (items: Doc[]): Doc[] => [...items].sort((a, b) => b.updatedAt - a.updatedAt);
@@ -181,7 +118,7 @@ export const useDocuments = create<DocumentsState>((set, get) => ({
       contentJSON = structuredClone(options.contentJSON);
       if (!title) title = "Untitled";
     } else if (options?.blank) {
-      contentJSON = { type: "doc", content: [para()] };
+      contentJSON = getBlankDocumentContent();
       if (!title) title = "Untitled";
     } else {
       const starter = buildStarterTemplate(mode);

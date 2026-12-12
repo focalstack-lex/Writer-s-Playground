@@ -1,5 +1,5 @@
 // =============================================
-// App.tsx - Lantern Wave 1 integrated application shell
+// App.tsx - Lantern integrated v1 application shell
 // =============================================
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -12,18 +12,22 @@ import {
   Palette,
   Settings as SettingsIcon,
   Sun,
-  Timer,
+  Volume2,
   VolumeX,
   X,
 } from "@/components/ui/icons";
 import { LanternEditor, type LanternEditorSavePayload } from "@/components/editor/LanternEditor";
+import { ModeSwitchDialog } from "@/components/editor/ModeSwitchDialog";
 import { VersionHistoryDrawer } from "@/components/history/VersionHistoryDrawer";
 import { LibraryView } from "@/components/library/LibraryView";
 import { OnboardingCard } from "@/components/onboarding/OnboardingCard";
 import { ScenePicker } from "@/components/scenes/ScenePicker";
 import { SceneStage } from "@/components/scenes/SceneStage";
+import { useMomentum } from "@/components/scenes/useMomentum";
 import { RestoreBackupModal } from "@/components/settings/RestoreBackupModal";
 import { SettingsDrawer } from "@/components/settings/SettingsDrawer";
+import { SoundMixerPopover } from "@/components/sound/SoundMixerPopover";
+import { SprintWidget } from "@/components/sprint/SprintWidget";
 import {
   downloadFullBackup,
   restoreBackup,
@@ -33,9 +37,12 @@ import {
 } from "@/lib/backup";
 import { db } from "@/lib/db";
 import { exportDoc } from "@/lib/export";
+import { getModeConfig } from "@/lib/modes";
 import { getSceneById } from "@/lib/scenes";
 import { useDocuments } from "@/stores/useDocuments";
 import { useSettings } from "@/stores/useSettings";
+import { useSound } from "@/stores/useSound";
+import { useSprint } from "@/stores/useSprint";
 import {
   DEFAULT_SETTINGS,
   type BackupPayload,
@@ -67,7 +74,15 @@ export function App() {
   const setActiveDoc = useDocuments((s) => s.setActiveDoc);
   const saveDocContent = useDocuments((s) => s.saveDocContent);
   const renameDoc = useDocuments((s) => s.renameDoc);
+  const changeDocMode = useDocuments((s) => s.changeDocMode);
   const takeSnapshot = useDocuments((s) => s.takeSnapshot);
+
+  const soundUnlocked = useSound((s) => s.unlocked);
+  const unlockAndEnableSound = useSound((s) => s.unlockAndEnable);
+  const syncSoundScene = useSound((s) => s.syncScene);
+  const playKeystroke = useSound((s) => s.playKey);
+  const playSprintChime = useSound((s) => s.playChime);
+  const sprintVisualProgress = useSprint((s) => s.visualProgress);
 
   const [view, setView] = useState<ViewMode>("editor");
   const [saveStatus, setSaveStatus] = useState<"saved" | "saving">("saved");
@@ -76,6 +91,8 @@ export function App() {
   const [scenePickerOpen, setScenePickerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [soundOpen, setSoundOpen] = useState(false);
+  const [modeDialogOpen, setModeDialogOpen] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [statusNote, setStatusNote] = useState<string | null>(null);
@@ -91,13 +108,20 @@ export function App() {
 
   const activeDoc = docs.find((doc) => doc.id === activeDocId) ?? null;
   const activeScene = getSceneById(settings.sceneId);
+  const soundActive = soundUnlocked && !settings.sound.masterMuted && settings.sound.enabled;
+  const { momentum, recordInsertion, reset: resetMomentum } = useMomentum(
+    settings.livingScene && view === "editor",
+  );
 
   useEffect(() => {
     void loadSettingsStore();
     void loadAllDocs();
   }, [loadSettingsStore, loadAllDocs]);
 
-  // Write-first onboarding: first-time visitor with zero docs lands straight in a blank page.
+  useEffect(() => {
+    syncSoundScene(settings.sceneId);
+  }, [settings.sceneId, syncSoundScene]);
+
   useEffect(() => {
     if (!docsLoaded || !settingsLoaded || bootHandledRef.current) return;
     bootHandledRef.current = true;
@@ -130,10 +154,11 @@ export function App() {
       setLiveWords(found?.wordCount ?? 0);
       changesSinceSnapshotRef.current = 0;
       lastSnapshotTimeRef.current = Date.now();
+      resetMomentum();
       setView("editor");
       setMobileMenuOpen(false);
     },
-    [docs, setActiveDoc],
+    [docs, setActiveDoc, resetMomentum],
   );
 
   const handleNewDoc = useCallback(
@@ -143,9 +168,10 @@ export function App() {
       setLiveWords(created.wordCount);
       changesSinceSnapshotRef.current = 0;
       lastSnapshotTimeRef.current = Date.now();
+      resetMomentum();
       setView("editor");
     },
-    [createDoc, setActiveDoc],
+    [createDoc, setActiveDoc, resetMomentum],
   );
 
   const handleBackToLibrary = useCallback(async () => {
@@ -154,8 +180,9 @@ export function App() {
       changesSinceSnapshotRef.current = 0;
     }
     setExportMenuOpen(false);
+    resetMomentum();
     setView("library");
-  }, [activeDoc, takeSnapshot]);
+  }, [activeDoc, takeSnapshot, resetMomentum]);
 
   const handleEditorSave = useCallback(
     async (payload: LanternEditorSavePayload) => {
@@ -185,6 +212,16 @@ export function App() {
     [showNotice],
   );
 
+  const handleModeSwitch = useCallback(
+    async (nextMode: WritingMode) => {
+      if (!activeDoc) return;
+      await changeDocMode(activeDoc.id, nextMode);
+      setModeDialogOpen(false);
+      showNotice(`Mode switched to ${getModeConfig(nextMode).label}.`);
+    },
+    [activeDoc, changeDocMode, showNotice],
+  );
+
   const handleBackupEverything = useCallback(async () => {
     await downloadFullBackup(true);
     await markBackupCompleted(Date.now());
@@ -194,20 +231,18 @@ export function App() {
   const handleRestoreFile = useCallback((file: File) => {
     void file.text().then((raw) => {
       const parsed = validateBackupText(raw);
-      if (!parsed.ok) {
-        setRestoreState({ payload: null, summary: null, error: parsed.error });
-      } else {
-        setRestoreState({ payload: parsed.payload, summary: parsed.summary, error: null });
-      }
+      setRestoreState(
+        parsed.ok
+          ? { payload: parsed.payload, summary: parsed.summary, error: null }
+          : { payload: null, summary: null, error: parsed.error },
+      );
     });
   }, []);
 
   const handleConfirmRestore = useCallback(
     async (mode: "merge" | "replace") => {
       if (!restoreState.payload) return;
-      if (mode === "replace") {
-        await downloadFullBackup(true);
-      }
+      if (mode === "replace") await downloadFullBackup(true);
       await restoreBackup(restoreState.payload, mode);
       await loadAllDocs();
       await loadSettingsStore();
@@ -217,11 +252,6 @@ export function App() {
     },
     [restoreState.payload, loadAllDocs, loadSettingsStore, showNotice],
   );
-
-  const handleExportAll = useCallback(async () => {
-    await downloadFullBackup(true);
-    showNotice("Exported all local documents.");
-  }, [showNotice]);
 
   const handleClearAllData = useCallback(async () => {
     await db.transaction("rw", db.docs, db.projects, db.snapshots, db.settings, async () => {
@@ -238,10 +268,7 @@ export function App() {
     showNotice("All local data cleared.");
   }, [replaceSettings, loadAllDocs, setActiveDoc, showNotice]);
 
-  const toggleTheme = () => {
-    void setThemeMode(settings.themeMode === "night" ? "paper" : "night");
-  };
-
+  const toggleTheme = () => void setThemeMode(settings.themeMode === "night" ? "paper" : "night");
   const showOnboarding = settingsLoaded && !settings.onboardingDismissed && view === "editor";
   const showBackupBanner = settingsLoaded && shouldShowBackupReminder(settings);
 
@@ -256,10 +283,11 @@ export function App() {
         sceneId={settings.sceneId}
         size="full"
         themeMode={settings.themeMode}
+        momentum={momentum}
+        sprintProgress={sprintVisualProgress}
         livingEnabled={settings.livingScene}
       />
 
-      {/* Slim top bar */}
       <header
         className="lantern-chrome lantern-no-print relative z-20 flex items-center justify-between gap-2 border-b px-3 py-2 sm:px-6"
         data-testid="lantern-topbar"
@@ -304,9 +332,18 @@ export function App() {
                 value={activeDoc.title}
                 onChange={(e) => void renameDoc(activeDoc.id, e.target.value)}
                 aria-label="Document title"
-                className="min-w-0 max-w-[11rem] truncate rounded border border-transparent bg-transparent px-2 py-1 text-sm font-medium focus:border-[var(--border-strong)] focus:outline-none sm:max-w-xs"
+                className="min-w-0 max-w-[10rem] truncate rounded border border-transparent bg-transparent px-2 py-1 text-sm font-medium focus:border-[var(--border-strong)] focus:outline-none sm:max-w-xs"
                 style={{ color: "var(--text-primary)" }}
               />
+              <button
+                type="button"
+                onClick={() => setModeDialogOpen(true)}
+                className="hidden min-h-[32px] items-center rounded border px-2 text-xs hover:bg-[var(--bg-surface-hover)] sm:inline-flex"
+                style={{ borderColor: "var(--border-soft)", color: "var(--text-muted)" }}
+                data-testid="mode-switch-toggle"
+              >
+                {getModeConfig(activeDoc.mode).label}
+              </button>
               <span
                 className="hidden items-center gap-1.5 text-xs sm:inline-flex"
                 style={{ color: "var(--text-muted)" }}
@@ -411,10 +448,15 @@ export function App() {
           <button
             type="button"
             className="lantern-icon-btn"
-            aria-label="Sound muted"
-            title="Sound controls arrive in Wave 2"
+            onClick={() => setSoundOpen((open) => !open)}
+            aria-label={soundActive ? "Sound mixer (active)" : "Sound mixer (muted)"}
+            data-testid="sound-toggle"
           >
-            <VolumeX size={17} />
+            {soundActive ? (
+              <Volume2 size={17} style={{ color: "var(--accent-scene)" }} />
+            ) : (
+              <VolumeX size={17} />
+            )}
           </button>
 
           <button
@@ -429,7 +471,6 @@ export function App() {
         </nav>
       </header>
 
-      {/* Collapsible mobile drawer */}
       {mobileMenuOpen && (
         <div
           className="lantern-chrome lantern-no-print relative z-20 flex flex-col gap-2 border-b p-4 md:hidden"
@@ -455,6 +496,18 @@ export function App() {
           >
             <span>{settings.themeMode === "night" ? "Switch to paper theme" : "Switch to night theme"}</span>
             {settings.themeMode === "night" ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setSoundOpen(true);
+            }}
+            className="flex min-h-[44px] w-full items-center justify-between rounded-lg border px-4 text-sm"
+            style={{ borderColor: "var(--border-soft)" }}
+          >
+            <span>Sound mixer</span>
+            {soundActive ? <Volume2 size={16} /> : <VolumeX size={16} />}
           </button>
           {view === "editor" && activeDoc && (
             <button
@@ -485,7 +538,6 @@ export function App() {
         </div>
       )}
 
-      {/* Main content */}
       <main className="relative z-10 flex flex-1 justify-center px-3 py-5 sm:px-6 sm:py-8">
         {view === "library" ? (
           <div className="w-full max-w-4xl">
@@ -508,7 +560,10 @@ export function App() {
               <div className="mb-6">
                 <OnboardingCard
                   open={showOnboarding}
-                  onBegin={() => void dismissOnboarding()}
+                  onBegin={() => {
+                    unlockAndEnableSound(settings.sceneId);
+                    void dismissOnboarding();
+                  }}
                   onSkip={() => void dismissOnboarding()}
                 />
               </div>
@@ -523,6 +578,8 @@ export function App() {
                 onSave={handleEditorSave}
                 onSaveStatusChange={setSaveStatus}
                 onWordCountChange={setLiveWords}
+                onCharInserted={recordInsertion}
+                onEditorKeyDown={playKeystroke}
               />
             ) : (
               <p className="text-sm" style={{ color: "var(--text-muted)" }}>
@@ -533,7 +590,6 @@ export function App() {
         )}
       </main>
 
-      {/* Calm footer */}
       <footer
         className="lantern-chrome lantern-no-print relative z-20 flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2 text-xs sm:px-6"
         style={{ color: "var(--text-muted)" }}
@@ -544,10 +600,7 @@ export function App() {
             ? `${liveWords} ${liveWords === 1 ? "word" : "words"}`
             : `${docs.length} ${docs.length === 1 ? "document" : "documents"}`}
         </span>
-        <div className="flex items-center gap-2">
-          <Timer size={14} style={{ color: "var(--accent-scene)" }} aria-hidden="true" />
-          <span>{settings.sprint.durationMinutes}:00 sprint ready</span>
-        </div>
+        <SprintWidget currentWordCount={liveWords} onSprintComplete={playSprintChime} />
       </footer>
 
       <ScenePicker
@@ -558,6 +611,12 @@ export function App() {
         onClose={() => setScenePickerOpen(false)}
       />
 
+      <SoundMixerPopover
+        open={soundOpen}
+        onClose={() => setSoundOpen(false)}
+        sceneId={settings.sceneId}
+      />
+
       <VersionHistoryDrawer
         open={historyOpen}
         docId={activeDoc?.id ?? null}
@@ -565,12 +624,21 @@ export function App() {
         onRestored={handleVersionRestored}
       />
 
+      {activeDoc && (
+        <ModeSwitchDialog
+          open={modeDialogOpen}
+          currentMode={activeDoc.mode}
+          onConfirm={handleModeSwitch}
+          onClose={() => setModeDialogOpen(false)}
+        />
+      )}
+
       <SettingsDrawer
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
         onBackupEverything={handleBackupEverything}
         onRestoreBackupFile={handleRestoreFile}
-        onExportAll={handleExportAll}
+        onExportAll={handleBackupEverything}
         onClearAllData={handleClearAllData}
       />
 

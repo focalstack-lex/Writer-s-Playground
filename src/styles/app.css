@@ -28,50 +28,52 @@ body,
   outline-offset: 2px;
 }
 
-.lantern-brand {
-  font-family: var(--font-pixel);
-  letter-spacing: 0.04em;
-}
+@layer components {
+  .lantern-brand {
+    font-family: var(--font-pixel);
+    letter-spacing: 0.04em;
+  }
 
-.lantern-panel {
-  background-color: var(--bg-panel);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  border: 1px solid var(--border-soft);
-  box-shadow: var(--shadow-panel);
-}
+  .lantern-panel {
+    background-color: var(--bg-panel);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    border: 1px solid var(--border-soft);
+    box-shadow: var(--shadow-panel);
+  }
 
-.lantern-chrome {
-  background-color: var(--bg-surface);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border-color: var(--border-soft);
-}
+  .lantern-chrome {
+    background-color: var(--bg-surface);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-color: var(--border-soft);
+  }
 
-.lantern-editor-typography {
-  font-family: var(--editor-font);
-  font-size: var(--editor-size);
-  line-height: var(--editor-line-height);
-  max-width: var(--editor-measure);
-}
+  .lantern-editor-typography {
+    font-family: var(--editor-font);
+    font-size: var(--editor-size);
+    line-height: var(--editor-line-height);
+    max-width: var(--editor-measure);
+  }
 
-.lantern-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 40px;
-  min-height: 40px;
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-primary);
-  cursor: pointer;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
-}
+  .lantern-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
 
-.lantern-icon-btn:hover {
-  background-color: var(--bg-surface-hover);
-  border-color: var(--border-soft);
+  .lantern-icon-btn:hover {
+    background-color: var(--bg-surface-hover);
+    border-color: var(--border-soft);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

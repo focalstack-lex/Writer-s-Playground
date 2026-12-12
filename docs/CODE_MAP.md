@@ -1,4 +1,4 @@
-<!-- code-map-sha: 45eb7bfb5f09 | commit: dc75330 -->
+<!-- code-map-sha: d0e1a2303f74 | commit: 9528ad4 -->
 
 # Code Map (Agent Navigation)
 
@@ -7,29 +7,31 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 
 ## Summary
 
-- Files indexed: 51
-- Total lines indexed: 10,286
-- Anchor index emitted for files over 300 lines: 15
+- Files indexed: 66
+- Total lines indexed: 13,962
+- Anchor index emitted for files over 300 lines: 22
 
 ### Areas
 
 | Area | Files | Lines |
 |---|---:|---:|
-| `.` | 4 | 102 |
+| `.` | 4 | 124 |
 | `eslint-rules` | 1 | 215 |
-| `scripts` | 4 | 1,064 |
-| `src` | 1 | 29 |
-| `src/app` | 1 | 587 |
-| `src/components/editor` | 3 | 1,096 |
+| `scripts` | 4 | 1,110 |
+| `src` | 2 | 39 |
+| `src/app` | 1 | 655 |
+| `src/components/editor` | 5 | 1,685 |
 | `src/components/history` | 1 | 371 |
 | `src/components/library` | 3 | 635 |
 | `src/components/onboarding` | 1 | 268 |
-| `src/components/scenes` | 8 | 757 |
+| `src/components/scenes` | 9 | 831 |
 | `src/components/settings` | 2 | 561 |
+| `src/components/sound` | 1 | 268 |
+| `src/components/sprint` | 1 | 360 |
 | `src/components/ui` | 1 | 57 |
-| `src/lib` | 12 | 2,529 |
-| `src/stores` | 3 | 954 |
-| `src/styles` | 4 | 888 |
+| `src/lib` | 19 | 4,418 |
+| `src/stores` | 5 | 1,264 |
+| `src/styles` | 4 | 928 |
 | `src/test` | 1 | 6 |
 | `src/types` | 1 | 167 |
 
@@ -37,10 +39,10 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 
 | File | Lines | Purpose |
 |---|---:|---|
+| `vite.config.ts` | 42 | Vite build and manual chunking |
 | `eslint.config.js` | 41 | ESLint flat config with Lantern invariant gate |
-| `vite.config.ts` | 22 | Vite build and dev server config |
 | `vitest.config.ts` | 22 | Vitest unit and integration config |
-| `index.html` | 17 | Index |
+| `index.html` | 19 | Index |
 
 ## eslint-rules
 
@@ -52,8 +54,8 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 
 | File | Lines | Purpose |
 |---|---:|---|
+| `verify-ui.mjs` | 333 | Lantern Playwright UI Verification Drive (Full v1) |
 | `pixelize-scenes.mjs` | 327 | Deterministic 320x180 16-color Bayer WebP scene pipeline |
-| `verify-ui.mjs` | 287 | Lantern Playwright UI Verification Drive (Wave 1+) |
 | `generate-code-map.mjs` | 275 | Agent Navigation Map Generator |
 | `scene-palettes.mjs` | 175 | Explicit <=16-color palettes for all six Lantern scenes |
 
@@ -61,13 +63,14 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 
 | File | Lines | Purpose |
 |---|---:|---|
-| `main.tsx` | 29 | Application entrypoint and local font imports |
+| `main.tsx` | 37 | Application entrypoint and local font imports |
+| `vite-env.d.ts` | 2 | Vite Env.D |
 
 ## src/app
 
 | File | Lines | Purpose |
 |---|---:|---|
-| `App.tsx` | 587 | Lantern Wave 1 integrated application shell |
+| `App.tsx` | 655 | Lantern integrated v1 application shell |
 
 ## src/components/editor
 
@@ -75,7 +78,9 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 |---|---:|---|
 | `EditorToolbar.tsx` | 399 | Google Docs-style compact formatting toolbar |
 | `EditorBubbleMenu.tsx` | 395 | Reedsy-style floating selection menu (bottom bar on < 640px) |
-| `LanternEditor.tsx` | 302 | Core TipTap rich-text editor with autosave and momentum hooks |
+| `extensions/screenplay.ts` | 338 | Screenplay element detection rules and TipTap extension |
+| `LanternEditor.tsx` | 316 | Core TipTap rich-text editor with autosave and momentum hooks |
+| `ModeSwitchDialog.tsx` | 237 | Calm dialog to switch a document's writing mode |
 
 ## src/components/history
 
@@ -106,6 +111,7 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 | `overlays/NeonDeskOverlay.tsx` | 80 | Living Scene overlay for Neon Desk |
 | `overlays/RainyCafeOverlay.tsx` | 80 | Living Scene overlay for Rainy Cafe |
 | `overlays/NightForestOverlay.tsx` | 76 | Living Scene overlay for Night Forest |
+| `useMomentum.ts` | 74 | Throttled 500ms React hook driving the Living Scene momentum signal |
 | `overlays/FujiWindowOverlay.tsx` | 68 | Living Scene overlay for Fuji Window |
 | `overlays/EmberCabinOverlay.tsx` | 64 | Living Scene overlay for Ember Cabin |
 | `overlays/LamplightFieldOverlay.tsx` | 62 | Living Scene overlay for Lamplight Field |
@@ -116,6 +122,18 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 |---|---:|---|
 | `SettingsDrawer.tsx` | 387 | Calm right-hand settings slide-over drawer |
 | `RestoreBackupModal.tsx` | 174 | Preview and confirm merge or replace backup restore |
+
+## src/components/sound
+
+| File | Lines | Purpose |
+|---|---:|---|
+| `SoundMixerPopover.tsx` | 268 | Calm accessible sound mixer and typing pack popover |
+
+## src/components/sprint
+
+| File | Lines | Purpose |
+|---|---:|---|
+| `SprintWidget.tsx` | 360 | Compact footer sprint timer with calm upward popover |
 
 ## src/components/ui
 
@@ -128,12 +146,19 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 | File | Lines | Purpose |
 |---|---:|---|
 | `__tests__/exportImportBackup.test.ts` | 511 | Export, import, and backup/restore test suite |
+| `sound.ts` | 399 | Self-contained procedural Web Audio API sound engine |
 | `backup.ts` | 396 | Full backup, schema validation, merge/replace restore, reminder |
 | `import.ts` | 393 | Boundary-validated .md and .txt document importer |
+| `__tests__/sound.test.ts` | 386 | Unit tests for procedural sound engine and useSound store |
 | `export.ts` | 362 | Markdown, plain text, HTML, and PDF export serializers |
+| `__tests__/momentum.test.ts` | 339 | Unit tests for typing momentum and sprint visual progress |
+| `__tests__/modesScreenplay.test.ts` | 316 | Unit tests for modes, templates, and screenplay rules |
+| `templates.ts` | 192 | Pure starter document templates for all six writing modes |
 | `__tests__/wordCount.test.ts` | 189 | Unit tests for countWords and extractPlainText |
 | `__tests__/snapshots.test.ts` | 181 | Tiered snapshot retention and Dexie persistence tests |
+| `momentum.ts` | 162 | Pure deterministic typing momentum and sprint visual progress |
 | `snapshots.ts` | 126 | Document snapshots and tiered retention policy |
+| `modes.ts` | 95 | Canonical writing mode definitions and editor behavior metadata |
 | `wordCount.ts` | 86 | Pure word count and TipTap plain text extraction helpers |
 | `__tests__/db.test.ts` | 81 | M0 Dexie schema, defaults, and opacity floor tests |
 | `db.ts` | 76 | Dexie IndexedDB schema and persistence helpers |
@@ -144,17 +169,19 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 
 | File | Lines | Purpose |
 |---|---:|---|
-| `useDocuments.ts` | 391 | Zustand document library, Trash, snapshot, and import store |
+| `useDocuments.ts` | 328 | Zustand document library, Trash, snapshot, and import store |
 | `useSettings.ts` | 324 | Persistent Lantern settings Zustand store and DOM sync |
+| `useSprint.ts` | 248 | Zustand sprint timer and word-goal store |
 | `__tests__/useSettings.test.ts` | 239 | Unit tests for persistent settings store and DOM sync |
+| `useSound.ts` | 125 | Zustand audio controller synced with persistent settings |
 
 ## src/styles
 
 | File | Lines | Purpose |
 |---|---:|---|
-| `editor.css` | 382 | TipTap ProseMirror typography, toolbar, bubble menu, and mode styles |
+| `editor.css` | 420 | TipTap ProseMirror typography, toolbar, bubble menu, and mode styles |
 | `scenes.css` | 294 | 16-color palettes, SceneStage, Living Scene rules, and ambient motion |
-| `app.css` | 108 | Base layout, typography, accessibility, and responsive primitives |
+| `app.css` | 110 | Base layout, typography, accessibility, and responsive primitives |
 | `tokens.css` | 104 | Lantern design tokens (Night, Paper, Typography, Scene Accents) |
 
 ## src/test
@@ -171,16 +198,20 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 
 ## Anchor Index
 
-### `src/app/App.tsx` (587 lines)
+### `src/app/App.tsx` (655 lines)
 
-- 32: `BackupSummary` | 41: `BackupPayload` | 42: `Doc`
-- 43: `WritingMode` | 46: `ViewMode` | 50: `App`
-- 241: `toggleTheme`
+- 36: `BackupSummary` | 48: `BackupPayload` | 49: `Doc`
+- 50: `WritingMode` | 53: `ViewMode` | 57: `App`
+- 271: `toggleTheme`
 
 ### `src/lib/__tests__/exportImportBackup.test.ts` (511 lines)
 
 - 28: `FileExportRequest` | 29: `StorageAdapter` | 34: `Doc`
 - 35: `Project` | 36: `Snapshot` | 39: `makeDoc`
+
+### `src/styles/editor.css` (420 lines)
+
+- 1: `editor.css - TipTap ProseMirror typography, toolbar, bubble menu, and mode styles`
 
 ### `src/components/editor/EditorToolbar.tsx` (399 lines)
 
@@ -196,6 +227,15 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 - 38: `formatUpdatedAt` | 47: `LibraryView` | 91: `handleImportFiles`
 - 106: `handleDragOver` | 110: `handleDragLeave` | 113: `handleDrop`
 - 118: `handleBackupClick`
+
+### `src/lib/sound.ts` (399 lines)
+
+- 6: `KeystrokeEventLike` | 15: `TypingPackMeta` | 42: `NoiseKind`
+- 43: `NoiseBank` | 44: `AudioContextCtor` | 45: `LoopRow`
+- 46: `ToneRow` | 57: `clampUnit` | 62: `shouldPlayKeystroke`
+- 68: `getAudioContextConstructor` | 75: `createNoiseBank` | 77: `fill`
+- 98: `createEnvelope` | 106: `safeRelease` | 121: `SoundEngine`
+- 224: `pitch` | 347: `attachLfo`
 
 ### `src/lib/backup.ts` (396 lines)
 
@@ -226,23 +266,17 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 - 215: `itemText` | 269: `parseMarkdownToJSON` | 292: `parsePlainTextToJSON`
 - 317: `readFileBytes` | 335: `validateAndParseImportFile`
 
-### `src/stores/useDocuments.ts` (391 lines)
-
-- 12: `Doc` | 13: `Snapshot` | 14: `SnapshotReason`
-- 15: `WritingMode` | 20: `CreateDocOptions` | 29: `SaveDocContentPayload`
-- 36: `ImportDocsSummary` | 41: `DocumentsState` | 61: `heading`
-- 67: `para` | 70: `buildStarterTemplate` | 129: `sortUpdatedDesc`
-- 130: `sortDeletedDesc` | 133: `recordActiveWriteDay`
-
 ### `src/components/settings/SettingsDrawer.tsx` (387 lines)
 
 - 10: `SettingsDrawerProps` | 39: `formatBackupTimestamp` | 49: `SliderFieldProps`
 - 62: `SliderField` | 75: `SettingsDrawer` | 95: `handleKeyDown`
 - 112: `runDataAction` | 133: `handleFileChange`
 
-### `src/styles/editor.css` (382 lines)
+### `src/lib/__tests__/sound.test.ts` (386 lines)
 
-- 1: `editor.css - TipTap ProseMirror typography, toolbar, bubble menu, and mode styles`
+- 16: `SceneId` | 17: `TypingPackId` | 20: `MockParam`
+- 29: `makeMockParam` | 49: `MockAudioContext` | 244: `capture`
+- 247: `CapturingAudioContext`
 
 ### `src/components/history/VersionHistoryDrawer.tsx` (371 lines)
 
@@ -262,6 +296,37 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 - 217: `serializeInlineToHtml` | 241: `serializeBlockToHtml` | 250: `items`
 - 279: `serializeToHtml` | 303: `bodyHtml` | 336: `exportDoc`
 
+### `src/components/sprint/SprintWidget.tsx` (360 lines)
+
+- 9: `SprintWidgetProps` | 35: `formatRemaining` | 42: `SprintWidget`
+- 103: `handleKeyDown` | 106: `handlePointerDown` | 131: `applyDuration`
+- 138: `applyGoalWords`
+
+### `src/lib/__tests__/momentum.test.ts` (339 lines)
+
+- 17: `MomentumTrackerState` | 282: `onComplete`
+
+### `src/components/editor/extensions/screenplay.ts` (338 lines)
+
+- 6: `ScreenplayElementType` | 33: `isScreenplayElementType` | 40: `nextElementAfterEnter`
+- 64: `detectSyntaxCue` | 106: `detectScreenplayElement` | 125: `cycleScreenplayElement`
+- 139: `ScreenplayExtensionOptions` | 143: `ScreenplayExtensionStorage` | 148: `Commands`
+- 176: `isEnabled`
+
+### `scripts/verify-ui.mjs` (333 lines)
+
+- 39: `record` | 45: `sleep` | 49: `isPortAlreadyListening`
+- 59: `waitForServer` | 76: `startDevServer` | 96: `stopDevServer`
+- 105: `hasNoHorizontalOverflow` | 109: `drive` | 155: `wordCountText`
+- 290: `main`
+
+### `src/stores/useDocuments.ts` (328 lines)
+
+- 13: `Doc` | 14: `Snapshot` | 15: `SnapshotReason`
+- 16: `WritingMode` | 21: `CreateDocOptions` | 30: `SaveDocContentPayload`
+- 37: `ImportDocsSummary` | 42: `DocumentsState` | 62: `buildStarterTemplate`
+- 66: `sortUpdatedDesc` | 67: `sortDeletedDesc` | 70: `recordActiveWriteDay`
+
 ### `scripts/pixelize-scenes.mjs` (327 lines)
 
 - 29: `clampByte` | 31: `mixRgb` | 36: `hash2d`
@@ -280,10 +345,14 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 - 76: `candidate` | 83: `normalizeSettings` | 133: `applySettingsToDocument`
 - 151: `persistSettings` | 159: `SettingsStoreState` | 176: `commit`
 
-### `src/components/editor/LanternEditor.tsx` (302 lines)
+### `src/components/editor/LanternEditor.tsx` (316 lines)
 
-- 22: `LanternEditorSavePayload` | 28: `LanternEditorProps` | 50: `getModePlaceholder`
-- 54: `LanternEditor` | 268: `handleVisibilityChange` | 274: `handlePageHide`
+- 23: `LanternEditorSavePayload` | 29: `LanternEditorProps` | 52: `getModePlaceholder`
+- 56: `LanternEditor` | 282: `handleVisibilityChange` | 288: `handlePageHide`
+
+### `src/lib/__tests__/modesScreenplay.test.ts` (316 lines)
+
+- 21: `ScreenplayElementType`
 
 ## Entry Points
 

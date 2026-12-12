@@ -18,6 +18,7 @@ import type { WritingMode } from "@/types/lantern";
 import { countWords, extractPlainText } from "@/lib/wordCount";
 import { EditorToolbar } from "@/components/editor/EditorToolbar";
 import { EditorBubbleMenu } from "@/components/editor/EditorBubbleMenu";
+import { ScreenplayExtension } from "@/components/editor/extensions/screenplay";
 
 export interface LanternEditorSavePayload {
   contentJSON: JSONContent;
@@ -33,6 +34,7 @@ export interface LanternEditorProps {
   onSaveStatusChange?: (status: "saved" | "saving") => void;
   onWordCountChange?: (wordCount: number) => void;
   onCharInserted?: (count: number) => void;
+  onEditorKeyDown?: (event: KeyboardEvent) => void;
 }
 
 const AUTOSAVE_DEBOUNCE_MS = 800;
@@ -59,6 +61,7 @@ export function LanternEditor({
   onSaveStatusChange,
   onWordCountChange,
   onCharInserted,
+  onEditorKeyDown,
 }: LanternEditorProps) {
   const modeRef = useRef<WritingMode>(mode);
   const activeDocIdRef = useRef<string>(docId);
@@ -66,6 +69,7 @@ export function LanternEditor({
   const onSaveStatusChangeRef = useRef(onSaveStatusChange);
   const onWordCountChangeRef = useRef(onWordCountChange);
   const onCharInsertedRef = useRef(onCharInserted);
+  const onEditorKeyDownRef = useRef(onEditorKeyDown);
   const editorRef = useRef<Editor | null>(null);
 
   const dirtyRef = useRef(false);
@@ -81,6 +85,7 @@ export function LanternEditor({
   onSaveStatusChangeRef.current = onSaveStatusChange;
   onWordCountChangeRef.current = onWordCountChange;
   onCharInsertedRef.current = onCharInserted;
+  onEditorKeyDownRef.current = onEditorKeyDown;
 
   const clearTimers = useCallback((): void => {
     if (debounceTimerRef.current !== null) {
@@ -171,6 +176,9 @@ export function LanternEditor({
       TextAlign.configure({
         types: ["heading", "paragraph"],
       }),
+      ScreenplayExtension.configure({
+        enabled: mode === "screenplay",
+      }),
     ],
     content: initialContent,
     editorProps: {
@@ -179,6 +187,7 @@ export function LanternEditor({
         "aria-label": "Document editor",
       },
       handleKeyDown: (view, event) => {
+        onEditorKeyDownRef.current?.(event);
         if (
           event.key === "Enter" &&
           !event.shiftKey &&
@@ -242,6 +251,11 @@ export function LanternEditor({
   });
 
   editorRef.current = editor;
+
+  useEffect(() => {
+    if (!editor) return;
+    editor.commands.setScreenplayEnabled(mode === "screenplay");
+  }, [editor, mode]);
 
   // Sync content cleanly when docId changes, flushing any pending save for the previous doc first.
   useEffect(() => {
