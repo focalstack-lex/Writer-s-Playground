@@ -4,6 +4,7 @@ Cozy pixel writing environment for aspiring creatives.
 
 - Status: Draft for review
 - Date: 2026-12-12
+- Revision 2 (2026-12-12): added the living scene (7.1), version history (10, 11), import and backup (15), and projects plus sync-ready fields in the data model (13).
 - Product owner: Lex Matondo
 - Author: SubQ Savant (OpenCode session)
 - Working title: Lantern (alternatives: Lamplight, Ember, Nightpage)
@@ -16,7 +17,7 @@ This document is written for an agent takeover. It is self-contained: a new agen
 
 Lantern is a web-first writing app with a local-first core. A visitor lands on a calm page, picks a mood, and writes immediately. The experience is built around three pillars:
 
-1. Atmosphere: animated pixel-art scenes, typing sounds, and ambience that make sitting down to write feel like entering a cozy place.
+1. Atmosphere: animated pixel-art scenes that quietly respond as you write, typing sounds, and ambience that make sitting down to write feel like entering a cozy place.
 2. Zero-friction writing: a familiar rich text editor (Google Docs-style toolbar) with a floating formatting popup on text selection (Reedsy Studio-style), markdown shortcuts, autosave, and export.
 3. Momentum: six writing modes with templates, a sprint timer, and word goals.
 
@@ -27,7 +28,7 @@ No account is required. Optional accounts exist only for syncing across devices 
 ### Goals
 
 - Open the site and start writing in under five seconds, with no signup.
-- Never lose a word: autosave plus recovery snapshots plus export.
+- Never lose a word: autosave, browsable version history, soft delete, full backup and restore, import, and export.
 - Make writing feel relaxing and fun through scene, sound, and a calm interface.
 - Serve all aspiring creatives: fiction, essay, poem, journal, blog, screenplay.
 - Stay private by default: all data stays in the browser in v1.
@@ -43,6 +44,7 @@ No account is required. Optional accounts exist only for syncing across devices 
 - Cloud sync or mandatory accounts.
 - Music channel with licensed tracks (see section 8; mixer reserves the channel).
 - Comments, outline panel, character notes, corkboard, prompts, streaks, DOCX/EPUB export (all later).
+- Project (book) view UI. The data model supports projects and chapter order from v1 (section 13) so the UI can ship later without a migration.
 
 ## 3. Audience and success criteria
 
@@ -70,10 +72,10 @@ The seven v1 pillars:
 
 1. Editor: rich text with toolbar, selection bubble menu, markdown shortcuts, smart quotes.
 2. Modes and templates: fiction, essay, poem, journal, blog, screenplay.
-3. Scenes and themes: six animated pixel scenes, per-scene accent, night and paper themes, text panel dimmer.
+3. Scenes and themes: six animated pixel scenes that respond to writing momentum (the living scene), per-scene accent, night and paper themes, text panel dimmer.
 4. Sounds: five typing packs, per-scene ambience, mixer (keys and ambience; music channel reserved).
 5. Sprint timer with optional word goal.
-6. Local document library, autosave, recovery snapshots, export.
+6. Local document library, autosave, version history with restore, soft delete with Trash, import, full backup and restore, export.
 7. Settings: typography, scene, sound, sprint defaults, data management.
 
 Optional accounts and sync are milestone 7, after v1.
@@ -136,6 +138,43 @@ Six scenes ship in v1. Each has: original pixel art (animated), an ambience loop
 6. Fuji Window. A room window framing a pink sunset over a mountain. Ambience: evening breeze. Accent: dusty rose.
 
 Art requirements: webp, 1920px wide max, lazy loaded, dark enough for cream text, animation implemented in CSS layers over a static base image (no video files). Scene thumbnails: 480px wide.
+
+### 7.1 Living scene
+
+The scene responds to the act of writing. Progress is something the writer feels in the room, not a number they watch. This is Lantern's signature behavior.
+
+Two signals drive it, both exposed as CSS custom properties on the scene root:
+
+- `--momentum` (0 to 1): how actively the writer is writing right now.
+- `--sprint-progress` (0 to 1): elapsed fraction of the active sprint, or word-goal progress if a goal is set. 0 when no sprint is running.
+
+Momentum calculation (`src/lib/momentum.ts`, pure and unit tested):
+
+- Count inserted characters only, divided by 5 to approximate words. Deleting and revising never lowers momentum, so editing is not punished.
+- Rolling 60 second window, converted to words per minute, divided by a target rate (default 30 wpm), clamped to 0 to 1.
+- Smoothed with exponential easing: rises to full over roughly 10 seconds of steady typing, decays to 0 over roughly 45 seconds after typing stops.
+- Written to the DOM at most twice per second, never per keystroke.
+
+Per-scene responses:
+
+| Scene | Momentum response | Sprint response |
+|---|---|---|
+| Ember Cabin | Window and fire glow warm and brighten | Cabin windows light one by one (four windows, one per quarter) |
+| Rainy Cafe | Interior lamps warm, rain layer softens slightly | Cups of steam appear on tables |
+| Night Forest | Fireflies fade in by threshold | Foliage glow spreads outward |
+| Lamplight Field | Lamp halo grows | Stars brighten across the sky |
+| Neon Desk | Monitor glow intensifies, code lines scroll | Additional monitors switch on |
+| Fuji Window | Desk lamp warms | Sky shifts from sunset to first stars |
+
+Rules:
+
+- Idle is the scene's normal resting state. The scene never dims below its default, darkens, or shows any negative state when the writer stops.
+- Changes are subtle: overlay layers only, opacity and transform only, maximum overlay opacity change of 0.25, transitions of 2 seconds or longer.
+- Pre-placed elements fade in by threshold (for example fireflies at momentum 0.2, 0.4, 0.6, 0.8) rather than being spawned dynamically.
+- When a sprint completes, the sprint response holds for 10 seconds, then eases back over 5 seconds.
+- `prefers-reduced-motion`: particle motion stays off, and glow changes apply as slow static opacity shifts only.
+- Toggle: Settings > Scene > "Scene responds to writing" (default on).
+- Works with placeholder CSS scenes from M2, so the behavior can ship before final art.
 
 ## 8. Sound
 
@@ -207,20 +246,31 @@ Styling: Courier Prime, standard indents (character 2.2in, dialogue 1.6in from c
 
 ### Autosave and snapshots
 
-- Debounced save to IndexedDB 800ms after the last keystroke.
+- Debounced save to IndexedDB 800ms after the last keystroke, with a maximum wait of 2 seconds during continuous typing. Also save immediately on `visibilitychange` (hidden) and `pagehide`.
 - Save indicator: "Saved" with a subtle dot, "Saving" while pending.
-- Recovery snapshot every 5 minutes of active editing or every 100 changes, keeping the last 20 per document.
+- Snapshots are taken every 5 minutes of active editing or every 100 changes, and always before: a version restore, a mode change, a backup restore that touches the document, and leaving the editor with unsnapshotted changes.
+- Tiered retention per document: keep every snapshot from the last hour, one per hour for the last 24 hours, one per day for the last 30 days. Hard cap of 60 per document; the oldest are pruned first. Snapshots tagged `before-restore` are kept for at least 7 days.
 - Request persistent storage (`navigator.storage.persist`) on first document creation.
+
+### Version history
+
+- Opened from a history icon in the editor top bar or from the command menu.
+- Drawer lists snapshots grouped by Today, Yesterday, and date, each showing time, word count, and the word delta from the previous entry.
+- Selecting an entry shows a read-only preview in the drawer.
+- Actions: "Restore this version" and "Copy text".
+- Restore first snapshots the current content (tagged `before-restore`), then replaces the document. Restore is therefore always reversible from the same drawer.
+- No diff view in v1. A highlighted diff is a later enhancement.
 
 ## 11. Screens and flows
 
-1. Library (home): greeting, "New document" with mode cards (template preview, blank option), document list (title, mode, words, updated), search, sort (recent, title), delete with confirmation. A scene preview strip lets the user change the current scene mood.
-2. Editor: the main screen described in section 6. Back to library, title editing inline, export menu, settings drawer.
+1. Library (home): greeting, "New document" with mode cards (template preview, blank option), "Import" (button plus drag and drop of files onto the library), document list (title, mode, words, updated), search, sort (recent, title), delete. Delete is a soft delete: the document moves to Trash. Trash lists deleted documents with restore and permanent delete (with confirmation); items are purged automatically after 30 days. A scene preview strip lets the user change the current scene mood. A gentle backup reminder can appear here (section 15), never in the editor.
+2. Editor: the main screen described in section 6. Back to library, title editing inline, version history drawer, export menu, settings drawer.
 3. Scene picker: drawer of scene cards (thumbnail, name, mood line, ambience name).
 4. Sound panel: typing pack selector, mixer sliders, mute.
 5. Sprint panel: duration presets (10, 15, 25, custom), optional word goal, start, pause, reset, progress ring, gentle chime on completion.
-6. Settings: theme (night, paper), scene, typography (font, size, measure, line height, panel opacity), sounds, sprint defaults, data (export all, clear all with typed confirmation).
-7. Auth (milestone 7): sign in, sign up, sync status.
+6. Settings: theme (night, paper), scene (including "Scene responds to writing"), typography (font, size, measure, line height, panel opacity), sounds, sprint defaults, data (back up everything, restore from backup, export all, last backup date, clear all with typed confirmation).
+7. Version history drawer: described in section 10.
+8. Auth (milestone 7): sign in, sign up, sync status.
 
 First-run onboarding: a small card with three steps (pick a scene, pick a sound, start writing) and a "Begin" button that unlocks audio. Skippable.
 
@@ -254,13 +304,15 @@ src/
   app/                      shell, routing, layout
   components/
     editor/                 Editor, Toolbar, BubbleMenu, extensions/
-    scenes/                 SceneBackground, ScenePicker
+    history/                VersionHistoryDrawer, SnapshotPreview
+    scenes/                 SceneBackground, ScenePicker, useMomentum
     sound/                  SoundProvider, Mixer
     sprint/                 SprintTimer
-    library/                DocumentList, NewDocument
+    library/                DocumentList, NewDocument, ImportDropzone, Trash, BackupReminder
     settings/               SettingsDrawer
     ui/                     primitives, icons.ts
-  lib/                      db.ts, export.ts, sound.ts, wordCount.ts, templates.ts, modes.ts
+  lib/                      db.ts, export.ts, import.ts, backup.ts, snapshots.ts, momentum.ts,
+                            sound.ts, wordCount.ts, templates.ts, modes.ts
   stores/
   styles/                   tokens.css, editor.css, scenes.css
 ```
@@ -277,14 +329,36 @@ interface Doc {
   contentJSON: JSONContent;
   plainText: string;
   wordCount: number;
+  projectId: string | null; // null = standalone document
+  order: number;            // position within a project (chapter order)
+  revision: number;         // incremented on every save; used by sync (M7)
+  deletedAt: number | null; // soft delete; non-null = in Trash
+  schemaVersion: number;    // content format version, for future migrations
   createdAt: number;
   updatedAt: number;
 }
+
+// Projects group documents as chapters of a book. v1 stores the fields;
+// the project view UI ships later (see non-goals).
+interface Project {
+  id: string;
+  title: string;
+  revision: number;
+  deletedAt: number | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+type SnapshotReason =
+  | 'interval' | 'before-restore' | 'before-mode-change'
+  | 'before-backup-restore' | 'editor-close';
 
 interface Snapshot {
   id: string;
   docId: string;
   contentJSON: JSONContent;
+  wordCount: number;
+  reason: SnapshotReason;
   createdAt: number;
 }
 
@@ -296,6 +370,11 @@ interface Settings {
   measure: number;
   lineHeight: number;
   panelOpacity: number;
+  livingScene: boolean;     // default true
+  backup: {
+    lastBackupAt: number | null;
+    reminderDismissedAt: number | null;
+  };
   sound: {
     enabled: boolean;
     typingPack: string;
@@ -314,22 +393,27 @@ Dexie schema:
 
 ```ts
 db.version(1).stores({
-  docs: 'id, updatedAt, mode',
-  snapshots: 'id, docId, createdAt',
+  docs: 'id, updatedAt, mode, projectId, deletedAt, [projectId+order]',
+  projects: 'id, updatedAt, deletedAt',
+  snapshots: 'id, docId, createdAt, [docId+createdAt]',
   settings: 'key',
 });
 ```
+
+Note: IndexedDB does not index `null` values. A query on the `deletedAt` index therefore returns only documents in Trash, which is what the Trash view needs. Active documents are listed via `updatedAt` and filtered on `deletedAt === null`. Settings are stored as a single row with `key: 'settings'`.
 
 ## 14. Accounts and sync (milestone 7)
 
 - Local-first stays the default. Signing in is optional.
 - Provider: Supabase (auth plus Postgres).
-- Sync unit: one document row per doc, with `updated_at` and a revision counter.
+- Sync unit: one document row per doc, with `updated_at` and the `revision` counter already present in the v1 data model. Projects sync the same way. Soft deletes (`deletedAt`) sync as tombstones so deletions propagate across devices.
 - Conflict rule: last write wins per document, with the losing version saved to a local snapshot before overwrite.
 - Sync queue in IndexedDB, retried on reconnect.
 - No document leaves the machine unless the user is signed in.
 
-## 15. Export
+## 15. Export, import, and backup
+
+### Export
 
 - Markdown (.md) from the editor JSON through a serializer.
 - Plain text (.txt).
@@ -338,6 +422,32 @@ db.version(1).stores({
 - Later: DOCX, EPUB.
 
 Filenames: slugified title plus date.
+
+### Import
+
+- Accepts .md and .txt, via the library Import button or drag and drop onto the library. Multiple files allowed; each becomes a new document.
+- Validation at the boundary: maximum 5 MB per file, must decode as UTF-8, unsupported types are rejected with a calm message naming the file.
+- Markdown is parsed to TipTap JSON with the same schema the editor uses. Raw HTML inside Markdown is stripped, never rendered or executed.
+- Title: first H1 if present, otherwise the filename without extension. Mode defaults to essay and can be changed afterwards.
+- Import never overwrites existing documents.
+
+### Backup and restore
+
+- "Back up everything" (Settings > Data, and the library menu) downloads one file: `lantern-backup-YYYY-MM-DD.lantern`.
+- Format: JSON with `{ format: 'lantern-backup', version: 1, exportedAt, appVersion, docs, projects, snapshots, settings }`. Including snapshots is an option (default on); trashed documents are included.
+- Restore (Settings > Data) validates the file against a schema before touching the database. Files with the wrong `format` or a newer `version` than the app supports are rejected with an explanation. Nothing is written if validation fails.
+- Before writing, show a preview: number of documents, projects, and snapshots, and the backup date.
+- Two restore modes:
+  - Merge (default): match by id. The newer `updatedAt` wins; the losing version of any changed document is saved as a snapshot (`before-backup-restore`). Documents not in the backup are untouched.
+  - Replace all: requires typed confirmation, and automatically downloads a backup of the current data first.
+- Successful backup updates `settings.backup.lastBackupAt`.
+
+### Backup reminder
+
+- Shown in the library only, never in the editor.
+- Appears when the writer has written on at least 3 days since the last backup (or since first use) and 7 or more days have passed.
+- Copy: "It has been a while since your last backup. Save one now?" with "Back up" and "Not now". "Not now" hides it for 7 days.
+- No badges, no counters, no warnings in red.
 
 ## 16. Accessibility and performance
 
@@ -362,15 +472,21 @@ Filenames: slugified title plus date.
 - Sprint timer counts down, tracks the word goal, pauses, resets, and chimes at zero.
 - Library lists, searches, opens, and deletes documents.
 - Export produces valid Markdown, TXT, and HTML; print preview is clean.
+- The scene responds to typing (momentum rises while writing, settles when idle, never dims below its default) and to sprint progress; the toggle disables it; reduced motion keeps it static.
+- Version history lists snapshots, previews them, and restores; a restore can itself be undone from the drawer.
+- Deleted documents go to Trash and can be restored; permanent delete requires confirmation.
+- Importing .md and .txt files creates new documents with correct formatting; oversized or invalid files are rejected without side effects.
+- A full backup restored into a cleared browser reproduces every document, project, snapshot, and setting exactly (round trip).
+- Merge restore never silently discards a newer local version.
 - App loads and works offline after the first visit.
 - Reduced motion and muted audio leave the app fully usable.
 - No data leaves the device in v1 (verify in the network tab).
 
 ### Testing
 
-- Unit: word count, slugify, markdown serializer, screenplay detection rules, template generation.
-- Integration: autosave and reload, settings persistence, export output.
-- E2E (Playwright): create, write, format, switch scene, sprint, export, reload recovery.
+- Unit: word count, slugify, markdown serializer and parser, screenplay detection rules, template generation, momentum calculation (rise, decay, deletions ignored), snapshot retention tiers, backup schema validation, merge conflict rules.
+- Integration: autosave and reload, autosave maximum wait during continuous typing, settings persistence, export output, backup round trip, import of sample files including malformed ones.
+- E2E (Playwright): create, write, format, switch scene, sprint, export, reload recovery, restore an earlier version, delete and restore from Trash, import files, back up and restore.
 - Manual: audio quality, animation smoothness, readability over each scene.
 
 ## 18. Milestones
@@ -378,13 +494,14 @@ Filenames: slugified title plus date.
 Each milestone ends with tests passing and a short entry in the journal.
 
 - M0 Setup: Vite + React + TS scaffold, Tailwind, tokens, fonts, app shell, routing, base layout.
-- M1 Editor core: TipTap editor, toolbar, bubble menu, markdown shortcuts, autosave, library, export.
+- M1 Editor core: TipTap editor, toolbar, bubble menu, markdown shortcuts, autosave, snapshots with tiered retention, version history drawer, library with Trash, export, import, backup and restore. Data model includes project and sync-ready fields from the first schema.
 - M2 Atmosphere: six scenes (placeholder art acceptable initially), theme tokens, settings drawer, typography controls.
 - M3 Sound: typing packs, ambience, mixer, persistence, audio unlock.
 - M4 Modes and templates: six modes, screenplay extension, mode switching.
-- M5 Momentum: sprint timer, word goal, footer stats.
+- M5 Momentum: sprint timer, word goal, footer stats, living scene (momentum and sprint signals wired to every scene).
 - M6 Polish: PWA offline, accessibility pass, performance pass, onboarding.
 - M7 Optional accounts and sync (post-v1).
+- M8 Projects (post-v1): project view, chapter ordering, whole-book word count and export. No schema migration needed.
 
 Definition of done for v1: the acceptance checklist passes, the app is deployed on a static host, and the README explains local development.
 
@@ -408,6 +525,8 @@ Risks:
 - Original pixel art production is the biggest unknown. Mitigation: CSS and gradient placeholder scenes first, art swapped in per scene without code changes.
 - IndexedDB eviction by the browser. Mitigation: persistent storage request, recovery snapshots, export reminders.
 - Scope creep. Mitigation: the non-goals list and milestones.
+- Living scene becomes distracting. Mitigation: overlay-only, capped opacity change, slow transitions, a settings toggle, and manual review during the M5 pass.
+- Backup files contain all of a writer's text in plain JSON. Mitigation: state this in the backup dialog; encryption is a later option.
 
 Open questions:
 
@@ -415,3 +534,4 @@ Open questions:
 - Scene art source: commission or generate. References are mood only.
 - Whether comments ship in v1. Current assumption: later.
 - Music channel: which licensed tracks, if any.
+- Living scene tuning: whether 30 wpm is the right target rate for this audience, and whether it should adapt to each writer's typical pace.
