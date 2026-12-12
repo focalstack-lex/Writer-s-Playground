@@ -22,7 +22,7 @@ const REPO_DIR = resolve(SCRIPT_DIR, "..");
 const VITE_BIN = join(REPO_DIR, "node_modules", "vite", "bin", "vite.js");
 
 const HOST = "127.0.0.1";
-const PORT = 5173;
+const PORT = 5174;
 const BASE_URL = `http://${HOST}:${PORT}`;
 const READY_TIMEOUT_MS = 45_000;
 const STEP_TIMEOUT_MS = 10_000;
@@ -185,8 +185,11 @@ async function drive(browser) {
     `toolbar=${toolbarShown} find=${findVisible}`,
   );
 
-  // 4. Focus Mode collapses both sidebars to reveal the pixel scene + Paper theme check
+  // 4. Focus Mode collapses both sidebars to reveal the pixel scene + Paper theme bubble check
   await page.locator('[data-testid="theme-toggle"]').click();
+  await sleep(250);
+  await proseMirror.click();
+  await page.keyboard.press("Control+A");
   await sleep(250);
   await page.screenshot({ path: join(EVIDENCE_DIR, "03-studio-paper.png") });
 
@@ -288,7 +291,7 @@ async function main() {
   mkdirSync(EVIDENCE_DIR, { recursive: true });
 
   if (await isPortAlreadyListening()) {
-    record("Doctor: port 5173 is free before launch", false, "Port 5173 is already in use");
+    record(`Doctor: port ${PORT} is free before launch`, false, `Port ${PORT} is already in use`);
     process.exit(1);
   }
 

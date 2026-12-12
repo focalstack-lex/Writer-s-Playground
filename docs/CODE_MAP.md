@@ -1,4 +1,4 @@
-<!-- code-map-sha: d3aa88141cd7 | commit: 8f6a938 -->
+<!-- code-map-sha: 6c797a9d3fbe | commit: fd8b161 -->
 
 # Code Map (Agent Navigation)
 
@@ -8,7 +8,7 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 ## Summary
 
 - Files indexed: 78
-- Total lines indexed: 17,472
+- Total lines indexed: 17,509
 - Anchor index emitted for files over 300 lines: 27
 
 ### Areas
@@ -17,7 +17,7 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 |---|---:|---:|
 | `.` | 4 | 124 |
 | `eslint-rules` | 1 | 215 |
-| `scripts` | 4 | 1,107 |
+| `scripts` | 4 | 1,110 |
 | `src` | 2 | 40 |
 | `src/app` | 1 | 630 |
 | `src/components/editor` | 7 | 2,231 |
@@ -32,7 +32,7 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 | `src/components/ui` | 1 | 72 |
 | `src/lib` | 21 | 4,722 |
 | `src/stores` | 7 | 1,817 |
-| `src/styles` | 5 | 1,426 |
+| `src/styles` | 5 | 1,460 |
 | `src/test` | 1 | 6 |
 | `src/types` | 1 | 213 |
 
@@ -55,7 +55,7 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 
 | File | Lines | Purpose |
 |---|---:|---|
-| `verify-ui.mjs` | 330 | Lantern Playwright UI Verification Drive (Studio Mode v1) |
+| `verify-ui.mjs` | 333 | Lantern Playwright UI Verification Drive (Studio Mode v1) |
 | `pixelize-scenes.mjs` | 327 | Deterministic 320x180 16-color Bayer WebP scene pipeline |
 | `generate-code-map.mjs` | 275 | Agent Navigation Map Generator |
 | `scene-palettes.mjs` | 175 | Explicit <=16-color palettes for all six Lantern scenes |
@@ -196,10 +196,10 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 
 | File | Lines | Purpose |
 |---|---:|---|
-| `studio.css` | 469 | 3-pane Studio layout, 2-row dark bubble menu, book header, find bar |
+| `studio.css` | 473 | 3-pane Studio layout, 2-row dark bubble menu, book header, find bar |
 | `editor.css` | 419 | TipTap ProseMirror typography, toolbar, bubble menu, and mode styles |
 | `scenes.css` | 294 | 16-color palettes, SceneStage, Living Scene rules, and ambient motion |
-| `app.css` | 134 | Base layout, typography, accessibility, and responsive primitives |
+| `app.css` | 164 | Base layout, typography, accessibility, and responsive primitives |
 | `tokens.css` | 110 | Lantern soft iOS design tokens (Night, Paper, Typography, Accents) |
 
 ## src/test
@@ -228,9 +228,9 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 - 28: `FileExportRequest` | 29: `StorageAdapter` | 34: `Doc`
 - 35: `Project` | 36: `Snapshot` | 39: `makeDoc`
 
-### `src/styles/studio.css` (469 lines)
+### `src/styles/studio.css` (473 lines)
 
-- 1: `studio.css - 3-pane Studio layout, 2-row dark bubble menu, book header, find bar` | 371: `Physical paginated sheet layout (per-template paper dimensions)` | 373: `.lantern-page-sheet {`
+- 1: `studio.css - 3-pane Studio layout, 2-row dark bubble menu, book header, find bar` | 375: `Physical paginated sheet layout (per-template paper dimensions)` | 377: `.lantern-page-sheet {`
 
 ### `src/components/studio/ManuscriptBinder.tsx` (448 lines)
 
@@ -387,12 +387,12 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 - 139: `ScreenplayExtensionOptions` | 143: `ScreenplayExtensionStorage` | 148: `Commands`
 - 176: `isEnabled`
 
-### `scripts/verify-ui.mjs` (330 lines)
+### `scripts/verify-ui.mjs` (333 lines)
 
 - 39: `record` | 45: `sleep` | 49: `isPortAlreadyListening`
 - 59: `waitForServer` | 76: `startDevServer` | 96: `stopDevServer`
 - 105: `hasNoHorizontalOverflow` | 109: `drive` | 156: `wordCountText`
-- 241: `pageMetricsText` | 287: `main`
+- 244: `pageMetricsText` | 290: `main`
 
 ### `scripts/pixelize-scenes.mjs` (327 lines)
 

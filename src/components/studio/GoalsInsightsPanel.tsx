@@ -42,8 +42,8 @@ const MOOD_OPTIONS: readonly { id: SessionMood; label: string; Icon: typeof Moon
 ];
 
 function formatSignedWords(count: number): string {
-  const safe = Number.isFinite(count) ? Math.round(count) : 0;
-  return safe > 0 ? `+${safe.toLocaleString()}` : safe.toLocaleString();
+  const safe = Number.isFinite(count) ? Math.max(0, Math.round(count)) : 0;
+  return safe > 0 ? `+${safe.toLocaleString()}` : "0";
 }
 
 function formatTargetDate(dateKey: string | null): string | null {

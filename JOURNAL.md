@@ -121,3 +121,17 @@ Verification:
 - `npm test`: PASS (10 files, 92/92 tests)
 - `npm run build`: PASS (2.66s)
 - `npm run verify:ui`: PASS (10/10 checks, 0 console/page errors; Night and Paper soft iOS screenshots visually inspected in `reports/ui-verification/2026-12-12T13-49-37`).
+
+## [2026-12-12] Fixed scrollbars, Paper bubble menu contrast/overflow, and negative word count
+
+Resolved all three UI defects reported from live browser testing:
+
+- Scrollbars (`src/styles/app.css`): replaced thick white default Windows scrollbars with 6px translucent iOS-style pill scrollbars (`scrollbar-width: thin`, transparent track, hidden Windows arrow buttons).
+- 2-row Selection Bubble Menu (`src/styles/studio.css`): elevated `.lantern-bubble-menu.lantern-bubble-tworow` specificity so `editor.css` cannot override its `#161922` dark ink surface or `overflow: visible` (eliminating both the washed-out Paper-theme contrast and the internal vertical scrollbar), and added `z-index: 40` on `.lantern-editor-bubble-slot`.
+- Daily word count (`src/components/studio/GoalsInsightsPanel.tsx`): clamped the main daily `Word count` readout to `>= 0` so deleting starter template words never shows a negative `-8` while keeping `+added -removed` accurate beside it.
+- Isolated `scripts/verify-ui.mjs` to port `5174` so verification runs cleanly alongside a live `npm run dev` on port `5173`.
+
+Verification:
+- `npm run map:code:check`: PASS (`6c797a9d3fbe`)
+- `npm run typecheck`, `npm run lint`, `npm test` (92/92), `npm run build`: PASS
+- `npm run verify:ui` (port `5174`): PASS (10/10 checks, 0 console/page errors; evidence in `reports/ui-verification/2026-12-12T13-55-54`).
