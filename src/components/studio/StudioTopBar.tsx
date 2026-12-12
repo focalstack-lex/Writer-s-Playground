@@ -77,7 +77,7 @@ export function StudioTopBar({
   return (
     <>
       <header
-        className="lantern-chrome lantern-no-print relative z-20 flex items-center justify-between gap-2 border-b px-3 py-1.5 sm:px-5"
+        className="lantern-chrome lantern-no-print relative z-20 flex items-center justify-between gap-2 px-3 py-2 sm:px-5"
         data-testid="lantern-topbar"
       >
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -126,8 +126,8 @@ export function StudioTopBar({
               <button
                 type="button"
                 onClick={onOpenModeDialog}
-                className="hidden min-h-[30px] items-center rounded border px-2 text-xs hover:bg-[var(--bg-surface-hover)] sm:inline-flex"
-                style={{ borderColor: "var(--border-soft)", color: "var(--text-muted)" }}
+                className="hidden min-h-[30px] items-center rounded-xl border-0 px-2.5 text-xs transition-colors hover:bg-[var(--bg-surface-hover)] sm:inline-flex"
+                style={{ backgroundColor: "var(--bg-elevated)", color: "var(--text-muted)" }}
                 data-testid="mode-switch-toggle"
               >
                 {getModeConfig(activeDoc.mode).label}

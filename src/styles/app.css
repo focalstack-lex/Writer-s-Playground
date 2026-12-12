@@ -36,17 +36,42 @@ body,
 
   .lantern-panel {
     background-color: var(--bg-panel);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    border: 1px solid var(--border-soft);
+    backdrop-filter: blur(16px) saturate(125%);
+    -webkit-backdrop-filter: blur(16px) saturate(125%);
+    border: none;
     box-shadow: var(--shadow-panel);
   }
 
   .lantern-chrome {
     background-color: var(--bg-surface);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(20px) saturate(135%);
+    -webkit-backdrop-filter: blur(20px) saturate(135%);
     border-color: var(--border-soft);
+  }
+
+  .lantern-soft-card {
+    background-color: var(--bg-elevated);
+    border: none;
+    border-radius: var(--radius-md);
+  }
+
+  .lantern-soft-input {
+    background-color: var(--bg-input);
+    border: none;
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+  }
+
+  .lantern-soft-btn {
+    background-color: var(--bg-elevated);
+    border: none;
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    transition: background-color 160ms ease, transform 120ms ease;
+  }
+
+  .lantern-soft-btn:hover {
+    background-color: var(--bg-surface-hover);
   }
 
   .lantern-editor-typography {
@@ -60,19 +85,18 @@ body,
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 40px;
-    min-height: 40px;
+    min-width: 38px;
+    min-height: 38px;
     border-radius: var(--radius-sm);
-    border: 1px solid transparent;
+    border: none;
     background: transparent;
     color: var(--text-primary);
     cursor: pointer;
-    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    transition: background-color 160ms ease, color 160ms ease;
   }
 
   .lantern-icon-btn:hover {
     background-color: var(--bg-surface-hover);
-    border-color: var(--border-soft);
   }
 }
 

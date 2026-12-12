@@ -1,4 +1,4 @@
-<!-- code-map-sha: e7dd8360f3b5 | commit: a21978d -->
+<!-- code-map-sha: d3aa88141cd7 | commit: 8f6a938 -->
 
 # Code Map (Agent Navigation)
 
@@ -8,7 +8,7 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 ## Summary
 
 - Files indexed: 78
-- Total lines indexed: 17,441
+- Total lines indexed: 17,472
 - Anchor index emitted for files over 300 lines: 27
 
 ### Areas
@@ -32,7 +32,7 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 | `src/components/ui` | 1 | 72 |
 | `src/lib` | 21 | 4,722 |
 | `src/stores` | 7 | 1,817 |
-| `src/styles` | 5 | 1,395 |
+| `src/styles` | 5 | 1,426 |
 | `src/test` | 1 | 6 |
 | `src/types` | 1 | 213 |
 
@@ -142,11 +142,11 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 
 | File | Lines | Purpose |
 |---|---:|---|
-| `ManuscriptBinder.tsx` | 454 | Translucent left manuscript outline sidebar |
-| `GoalsInsightsPanel.tsx` | 372 | Calm right-hand writing goals, daily stats, and check-in panel |
+| `ManuscriptBinder.tsx` | 448 | Translucent left manuscript outline sidebar |
+| `GoalsInsightsPanel.tsx` | 380 | Calm right-hand writing goals, daily stats, and check-in panel |
 | `StudioTopBar.tsx` | 366 | Slim responsive top bar and mobile navigation drawer |
-| `LeftIconRail.tsx` | 185 | Slim 52px desktop left studio icon rail |
-| `RightIconRail.tsx` | 173 | Slim 52px desktop right studio tool rail |
+| `LeftIconRail.tsx` | 184 | Slim 52px desktop left studio icon rail |
+| `RightIconRail.tsx` | 172 | Slim 52px desktop right studio tool rail |
 
 ## src/components/ui
 
@@ -196,11 +196,11 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 
 | File | Lines | Purpose |
 |---|---:|---|
-| `studio.css` | 468 | 3-pane Studio layout, 2-row dark bubble menu, book header, find bar |
+| `studio.css` | 469 | 3-pane Studio layout, 2-row dark bubble menu, book header, find bar |
 | `editor.css` | 419 | TipTap ProseMirror typography, toolbar, bubble menu, and mode styles |
 | `scenes.css` | 294 | 16-color palettes, SceneStage, Living Scene rules, and ambient motion |
-| `app.css` | 110 | Base layout, typography, accessibility, and responsive primitives |
-| `tokens.css` | 104 | Lantern design tokens (Night, Paper, Typography, Scene Accents) |
+| `app.css` | 134 | Base layout, typography, accessibility, and responsive primitives |
+| `tokens.css` | 110 | Lantern soft iOS design tokens (Night, Paper, Typography, Accents) |
 
 ## src/test
 
@@ -228,11 +228,11 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 - 28: `FileExportRequest` | 29: `StorageAdapter` | 34: `Doc`
 - 35: `Project` | 36: `Snapshot` | 39: `makeDoc`
 
-### `src/styles/studio.css` (468 lines)
+### `src/styles/studio.css` (469 lines)
 
 - 1: `studio.css - 3-pane Studio layout, 2-row dark bubble menu, book header, find bar` | 371: `Physical paginated sheet layout (per-template paper dimensions)` | 373: `.lantern-page-sheet {`
 
-### `src/components/studio/ManuscriptBinder.tsx` (454 lines)
+### `src/components/studio/ManuscriptBinder.tsx` (448 lines)
 
 - 20: `ManuscriptBinderProps` | 33: `SectionConfig` | 45: `resolveSection`
 - 50: `sortByBinderOrder` | 56: `ManuscriptBinder` | 89: `matches`
@@ -302,6 +302,12 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 - 29: `makeMockParam` | 49: `MockAudioContext` | 244: `capture`
 - 247: `CapturingAudioContext`
 
+### `src/components/studio/GoalsInsightsPanel.tsx` (380 lines)
+
+- 15: `GoalsInsightsPanelProps` | 24: `RING_RADIUS` | 44: `formatSignedWords`
+- 49: `formatTargetDate` | 56: `GoalRingCardProps` | 64: `GoalRingCard`
+- 107: `GoalsInsightsPanel` | 165: `handleSaveGoals` | 181: `handleSaveCheckIn`
+
 ### `src/components/editor/FindReplaceBar.tsx` (379 lines)
 
 - 12: `FindReplaceBarProps` | 18: `FindMatchRange` | 23: `TextSegment`
@@ -309,12 +315,6 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 - 83: `flushRun` | 111: `FindReplaceBar` | 161: `syncMatches`
 - 185: `nextIndex` | 193: `handleQueryChange` | 251: `handleBarKeyDown`
 - 258: `handleFindInputKeyDown` | 265: `handleReplaceInputKeyDown`
-
-### `src/components/studio/GoalsInsightsPanel.tsx` (372 lines)
-
-- 15: `GoalsInsightsPanelProps` | 24: `RING_RADIUS` | 43: `formatSignedWords`
-- 48: `formatTargetDate` | 55: `GoalRingCardProps` | 63: `GoalRingCard`
-- 106: `GoalsInsightsPanel` | 164: `handleSaveGoals` | 180: `handleSaveCheckIn`
 
 ### `src/components/history/VersionHistoryDrawer.tsx` (371 lines)
 

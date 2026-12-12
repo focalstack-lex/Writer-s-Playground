@@ -146,13 +146,10 @@ export function ManuscriptBinder({
       <aside
         data-testid="manuscript-binder"
         aria-label="Manuscript binder"
-        className="lantern-no-print lantern-chrome lantern-studio-sidebar fixed inset-y-0 left-0 z-40 flex h-full w-72 max-w-[85vw] flex-col border-r lg:static lg:z-auto lg:w-64 lg:max-w-none lg:shrink-0"
-        style={{ borderColor: "var(--border-soft)", color: "var(--text-primary)" }}
+        className="lantern-no-print lantern-chrome lantern-studio-sidebar fixed inset-y-0 left-0 z-40 flex h-full w-72 max-w-[85vw] flex-col lg:static lg:z-auto lg:w-64 lg:max-w-none lg:shrink-0"
+        style={{ color: "var(--text-primary)" }}
       >
-        <header
-          className="flex items-center justify-between gap-2 border-b px-3.5 py-3"
-          style={{ borderColor: "var(--border-soft)" }}
-        >
+        <header className="flex items-center justify-between gap-2 px-4 pb-2 pt-3.5">
           <h2 className="truncate text-sm font-semibold tracking-tight">Manuscript</h2>
           <div className="relative flex items-center gap-1">
             <button
@@ -160,11 +157,10 @@ export function ManuscriptBinder({
               data-testid="binder-add-chapter"
               disabled={busyKey !== null}
               onClick={() => void handleAdd("body")}
-              className="inline-flex min-h-[36px] items-center gap-1 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50"
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-xl border-0 px-3 py-1 text-xs font-medium transition-colors disabled:opacity-50"
               style={{
-                borderColor: "var(--border-soft)",
                 color: "var(--text-primary)",
-                backgroundColor: "var(--bg-surface-hover)",
+                backgroundColor: "var(--bg-elevated)",
               }}
               aria-label="Add chapter to body matter"
             >
@@ -178,11 +174,10 @@ export function ManuscriptBinder({
                 aria-label="New document from template"
                 aria-expanded={templateMenuOpen}
                 onClick={() => setTemplateMenuOpen((v) => !v)}
-                className="inline-flex min-h-[36px] min-w-[30px] items-center justify-center rounded-md border px-1.5 text-xs transition-colors"
+                className="inline-flex min-h-[34px] min-w-[30px] items-center justify-center rounded-xl border-0 px-1.5 text-xs transition-colors"
                 style={{
-                  borderColor: "var(--border-soft)",
                   color: "var(--text-muted)",
-                  backgroundColor: "var(--bg-surface-hover)",
+                  backgroundColor: "var(--bg-elevated)",
                 }}
               >
                 <ChevronDown size={13} aria-hidden="true" />
@@ -190,8 +185,8 @@ export function ManuscriptBinder({
             )}
             {templateMenuOpen && onAddFromTemplate && (
               <div
-                className="lantern-chrome absolute right-0 top-10 z-30 w-48 rounded-lg border p-1 shadow-xl"
-                style={{ borderColor: "var(--border-soft)" }}
+                className="lantern-chrome absolute right-0 top-10 z-30 w-48 rounded-2xl border-0 p-1.5"
+                style={{ boxShadow: "var(--shadow-float)" }}
                 data-testid="binder-template-menu"
               >
                 <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
@@ -227,11 +222,11 @@ export function ManuscriptBinder({
           </div>
         </header>
 
-        <div className="border-b px-3 py-2.5" style={{ borderColor: "var(--border-soft)" }}>
+        <div className="px-3.5 py-2">
           <div className="relative flex items-center">
             <Search
               size={14}
-              className="pointer-events-none absolute left-2.5"
+              className="pointer-events-none absolute left-3"
               style={{ color: "var(--text-muted)" }}
               aria-hidden="true"
             />
@@ -245,10 +240,9 @@ export function ManuscriptBinder({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Filter chapters..."
-              className="min-h-[36px] w-full rounded-md border py-1.5 pr-7 pl-8 text-xs"
+              className="min-h-[36px] w-full rounded-xl border-0 py-1.5 pr-7 pl-9 text-xs"
               style={{
-                borderColor: "var(--border-soft)",
-                backgroundColor: "var(--bg-panel)",
+                backgroundColor: "var(--bg-input)",
                 color: "var(--text-primary)",
               }}
             />

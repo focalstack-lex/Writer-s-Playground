@@ -24,15 +24,16 @@ const RING_STROKE = 4.5;
 const RING_RADIUS = (RING_SIZE - RING_STROKE) / 2;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
-const CARD_CLS = "rounded-xl border border-[var(--border-soft)] bg-[var(--bg-surface)] p-3.5";
+const CARD_CLS = "rounded-2xl bg-[var(--bg-elevated)] p-4";
 const LABEL_CLS = "text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]";
 const INPUT_CLS =
-  "min-h-[40px] w-full rounded-lg border border-[var(--border-soft)] bg-[var(--bg-panel)] px-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]";
+  "min-h-[40px] w-full rounded-xl border-0 bg-[var(--bg-input)] px-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)]";
 const TEXT_BTN_CLS =
-  "min-h-[40px] rounded-md px-2 text-xs font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]";
-const MOOD_ACTIVE = "border-[var(--accent-scene)] bg-[var(--bg-surface-hover)] text-[var(--text-primary)]";
+  "min-h-[38px] rounded-xl px-2.5 text-xs font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]";
+const MOOD_ACTIVE =
+  "bg-[color-mix(in_srgb,var(--accent-scene)_18%,transparent)] text-[var(--text-primary)]";
 const MOOD_IDLE =
-  "border-[var(--border-soft)] bg-transparent text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]";
+  "bg-[var(--bg-input)] text-[var(--text-muted)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]";
 
 const MOOD_OPTIONS: readonly { id: SessionMood; label: string; Icon: typeof Moon }[] = [
   { id: "calm", label: "Calm", Icon: Moon },
@@ -186,7 +187,7 @@ export function GoalsInsightsPanel({
     <aside
       data-testid="goals-insights-panel"
       aria-label="Goals and insights"
-      className="lantern-studio-sidebar lantern-no-print flex h-full w-full flex-col overflow-y-auto border-l border-[var(--border-soft)] bg-[var(--bg-panel)] text-[var(--text-primary)] backdrop-blur-md lg:w-[296px] lg:shrink-0"
+      className="lantern-studio-sidebar lantern-chrome lantern-no-print flex h-full w-full flex-col overflow-y-auto text-[var(--text-primary)] lg:w-[296px] lg:shrink-0"
     >
       <div className="flex flex-1 flex-col gap-3.5 p-4">
         <header className="flex items-center justify-between gap-2">
@@ -264,7 +265,7 @@ export function GoalsInsightsPanel({
               </p>
               <p className="text-xs text-[var(--text-muted)]">Word count</p>
             </div>
-            <div className="border-l border-[var(--border-soft)] pl-3">
+            <div className="pl-2">
               <p className="text-sm font-semibold tabular-nums text-[var(--text-primary)]">
                 +{selectedLog.wordsAdded.toLocaleString()} -{selectedLog.wordsRemoved.toLocaleString()}
               </p>
@@ -283,11 +284,18 @@ export function GoalsInsightsPanel({
                   aria-pressed={day.isSelected}
                   aria-label={`${day.label}: ${day.netWords} net words`}
                   title={`${day.label}: ${day.netWords} net words`}
-                  className="flex flex-col items-center gap-1.5 rounded-md py-1 transition-colors hover:bg-[var(--bg-surface-hover)]"
+                  className="flex flex-col items-center gap-1.5 rounded-xl py-1 transition-colors hover:bg-[var(--bg-surface-hover)]"
                 >
-                  <div className={`flex h-16 w-full items-end overflow-hidden rounded-md border bg-[var(--bg-panel)] p-0.5 transition-colors ${day.isSelected ? "border-[var(--accent-scene)]" : "border-[var(--border-soft)]"}`}>
+                  <div
+                    className="flex h-16 w-full items-end overflow-hidden rounded-xl border-0 p-0.5 transition-colors"
+                    style={{
+                      backgroundColor: day.isSelected
+                        ? "color-mix(in srgb, var(--accent-scene) 16%, var(--bg-input))"
+                        : "var(--bg-input)",
+                    }}
+                  >
                     {fillPercent > 0 && (
-                      <div className="w-full rounded-sm transition-[height] duration-300" style={{ height: `${fillPercent}%`, backgroundColor: "var(--accent-scene)" }} />
+                      <div className="w-full rounded-lg transition-[height] duration-300" style={{ height: `${fillPercent}%`, backgroundColor: "var(--accent-scene)" }} />
                     )}
                   </div>
                   <span className={`text-[10px] tabular-nums leading-none ${day.isSelected ? "font-semibold text-[var(--accent-scene)]" : "text-[var(--text-muted)]"}`}>
@@ -311,7 +319,7 @@ export function GoalsInsightsPanel({
                   setSavedNotice(false);
                 }}
                 aria-pressed={moodDraft === id}
-                className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg border px-2 text-xs font-medium transition-colors ${moodDraft === id ? MOOD_ACTIVE : MOOD_IDLE}`}
+                className={`flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border-0 px-2 text-xs font-medium transition-colors ${moodDraft === id ? MOOD_ACTIVE : MOOD_IDLE}`}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>{label}</span>
@@ -328,7 +336,7 @@ export function GoalsInsightsPanel({
             }}
             placeholder="What did you work on today?"
             aria-label="What did you work on today?"
-            className="w-full resize-none rounded-lg border border-[var(--border-soft)] bg-[var(--bg-panel)] p-2.5 text-xs leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+            className="w-full resize-none rounded-xl border-0 bg-[var(--bg-input)] p-3 text-xs leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
           />
 
           <div className="flex items-center justify-between gap-2">
@@ -344,7 +352,7 @@ export function GoalsInsightsPanel({
               type="button"
               data-testid="checkin-save-btn"
               onClick={() => void handleSaveCheckIn()}
-              className="min-h-[40px] rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface-hover)] px-3.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent-scene)]"
+              className="min-h-[38px] rounded-xl border-0 bg-[var(--bg-surface-hover)] px-4 text-xs font-semibold text-[var(--text-primary)] transition-opacity hover:opacity-90"
             >
               Save
             </button>

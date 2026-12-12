@@ -560,7 +560,7 @@ export function App() {
       </div>
 
       <footer
-        className="lantern-chrome lantern-no-print relative z-20 flex flex-wrap items-center justify-between gap-2 border-t px-4 py-1.5 text-xs sm:px-6"
+        className="lantern-chrome lantern-no-print relative z-20 flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-xs sm:px-6"
         style={{ color: "var(--text-muted)" }}
         data-testid="lantern-footer"
       >

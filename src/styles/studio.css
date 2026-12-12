@@ -47,17 +47,17 @@
     width: 52px;
     min-width: 52px;
     flex: 0 0 52px;
-    padding: 10px 0;
+    padding: 12px 0;
     gap: 8px;
     background-color: var(--bg-surface);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-color: var(--border-soft);
+    backdrop-filter: blur(20px) saturate(135%);
+    -webkit-backdrop-filter: blur(20px) saturate(135%);
+    border: none;
   }
   .lantern-studio-rail[data-side="left"],
-  .lantern-studio-rail-left { border-right: 1px solid var(--border-soft); }
+  .lantern-studio-rail-left { border-right: none; }
   .lantern-studio-rail[data-side="right"],
-  .lantern-studio-rail-right { border-left: 1px solid var(--border-soft); }
+  .lantern-studio-rail-right { border-left: none; }
 }
 
 .lantern-studio-rail-group { display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -375,11 +375,12 @@
   position: relative;
   width: min(var(--page-width, 768px), 100%);
   max-width: 100%;
-  border-radius: 10px;
-  padding: clamp(20px, 5vw, var(--page-pad-top, 72px))
-    clamp(18px, 5vw, var(--page-pad-right, 72px))
-    clamp(28px, 6vw, var(--page-pad-bottom, 72px))
-    clamp(18px, 6vw, var(--page-pad-left, 72px));
+  border-radius: var(--radius-lg);
+  border: none;
+  padding: clamp(24px, 5vw, var(--page-pad-top, 72px))
+    clamp(20px, 5vw, var(--page-pad-right, 72px))
+    clamp(32px, 6vw, var(--page-pad-bottom, 72px))
+    clamp(20px, 5vw, var(--page-pad-left, 72px));
   transition: width 240ms ease, padding 240ms ease;
 }
 

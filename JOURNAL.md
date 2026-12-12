@@ -107,3 +107,17 @@ Verification:
 - `npm test`: PASS (10 files, 92/92 tests)
 - `npm run build`: PASS (3.17s)
 - `npm run verify:ui`: PASS (10/10 checks including Fiction `trade-6x9` and Screenplay `us-letter` visual verification in `reports/ui-verification/2026-12-12T13-38-01`, 0 console/page errors).
+
+## [2026-12-12] Soft iOS tonal UI polish (borderless frosted surfaces)
+
+Refined Lantern's Studio visual language to match the soft iOS / Craft-style references across Night and Paper themes:
+
+- Updated `src/styles/tokens.css` and `src/styles/app.css`: added stepped tonal surface tokens (`--bg-elevated`, `--bg-input`), wider frosted glass blur (`blur(16px-20px) saturate(125%-135%)`), feathered ambient elevation shadows (`--shadow-panel`, `--shadow-float`), and softer squircle radii (`10px`, `16px`, `22px`).
+- Removed hard wireframe 1px borders from `StudioTopBar.tsx`, `LeftIconRail.tsx`, `RightIconRail.tsx`, `ManuscriptBinder.tsx`, `GoalsInsightsPanel.tsx`, `App.tsx` footer, and `src/styles/studio.css` `.lantern-page-sheet` / `.lantern-studio-rail`, replacing outlined boxes with soft recessed inputs, borderless rounded tonal cards, and tinted active squircles.
+
+Verification:
+- `npm run map:code:check`: PASS (`d3aa88141cd7`)
+- `npm run typecheck` & `npm run lint`: PASS
+- `npm test`: PASS (10 files, 92/92 tests)
+- `npm run build`: PASS (2.66s)
+- `npm run verify:ui`: PASS (10/10 checks, 0 console/page errors; Night and Paper soft iOS screenshots visually inspected in `reports/ui-verification/2026-12-12T13-49-37`).

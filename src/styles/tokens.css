@@ -1,5 +1,5 @@
 /* =============================================
- * tokens.css - Lantern design tokens (Night, Paper, Typography, Scene Accents)
+ * tokens.css - Lantern soft iOS design tokens (Night, Paper, Typography, Accents)
  * ============================================= */
 
 :root {
@@ -16,47 +16,53 @@
   --editor-line-height: 1.7;
   --editor-measure: 68ch;
 
-  /* Night theme defaults */
+  /* Night theme: soft stepped tonal surfaces (no hard wireframe outlines) */
   --bg-deep: #0b1020;
-  --bg-panel-rgb: 14, 18, 32;
-  --panel-opacity: 0.76;
+  --bg-panel-rgb: 20, 24, 38;
+  --panel-opacity: 0.80;
   --bg-panel: rgba(var(--bg-panel-rgb), var(--panel-opacity));
-  --bg-surface: rgba(18, 24, 42, 0.88);
-  --bg-surface-hover: rgba(242, 234, 217, 0.08);
-  --bg-scene-scrim: rgba(11, 16, 32, 0.12);
+  --bg-surface: rgba(15, 19, 31, 0.78);
+  --bg-elevated: rgba(242, 234, 217, 0.055);
+  --bg-input: rgba(242, 234, 217, 0.065);
+  --bg-surface-hover: rgba(242, 234, 217, 0.09);
+  --bg-scene-scrim: rgba(11, 16, 32, 0.14);
   --text-primary: #f2ead9;
-  --text-muted: #a8a290;
+  --text-muted: #9e9888;
   --accent-amber: #f5b85c;
   --accent-teal: #6ee7c8;
   --accent-scene: #f5b85c;
-  --border-soft: rgba(242, 234, 217, 0.14);
-  --border-strong: rgba(242, 234, 217, 0.28);
-  --shadow-panel: 0 24px 64px rgba(4, 7, 15, 0.55);
+  --border-soft: rgba(242, 234, 217, 0.05);
+  --border-strong: rgba(242, 234, 217, 0.12);
+  --shadow-panel: 0 28px 72px rgba(4, 7, 16, 0.48), 0 4px 18px rgba(4, 7, 16, 0.28);
+  --shadow-float: 0 18px 44px rgba(4, 7, 16, 0.42), 0 2px 10px rgba(4, 7, 16, 0.24);
 
   /* Living scene CSS signals */
   --momentum: 0;
   --sprint-progress: 0;
 
-  /* Radius and spacing */
-  --radius-sm: 6px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
+  /* Soft iOS radii */
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
 }
 
-/* Paper theme */
+/* Paper theme: warm frosted stone & soft cream elevation */
 :root[data-theme="paper"] {
   --bg-deep: #f6f0e2;
-  --bg-panel-rgb: 255, 251, 242;
-  --panel-opacity: 0.9;
+  --bg-panel-rgb: 255, 252, 245;
+  --panel-opacity: 0.92;
   --bg-panel: rgba(var(--bg-panel-rgb), var(--panel-opacity));
-  --bg-surface: rgba(255, 251, 242, 0.95);
-  --bg-surface-hover: rgba(42, 38, 32, 0.06);
-  --bg-scene-scrim: rgba(246, 240, 226, 0.38);
+  --bg-surface: rgba(248, 243, 233, 0.86);
+  --bg-elevated: rgba(42, 38, 32, 0.045);
+  --bg-input: rgba(42, 38, 32, 0.055);
+  --bg-surface-hover: rgba(42, 38, 32, 0.075);
+  --bg-scene-scrim: rgba(246, 240, 226, 0.42);
   --text-primary: #2a2620;
-  --text-muted: #5c574b;
-  --border-soft: rgba(42, 38, 32, 0.14);
-  --border-strong: rgba(42, 38, 32, 0.28);
-  --shadow-panel: 0 20px 56px rgba(42, 38, 32, 0.14);
+  --text-muted: #645f53;
+  --border-soft: rgba(42, 38, 32, 0.055);
+  --border-strong: rgba(42, 38, 32, 0.12);
+  --shadow-panel: 0 24px 64px rgba(42, 38, 32, 0.12), 0 4px 16px rgba(42, 38, 32, 0.06);
+  --shadow-float: 0 16px 38px rgba(42, 38, 32, 0.14), 0 2px 8px rgba(42, 38, 32, 0.06);
 }
 
 /* Per-scene accent colors (Night >= 3:1 against dark panel, Paper >= 3:1 against cream panel) */

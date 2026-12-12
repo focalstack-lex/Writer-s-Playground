@@ -37,8 +37,8 @@ function getRailButtonStyle(active: boolean): CSSProperties {
   }
   return {
     color: "var(--accent-scene)",
-    backgroundColor: "color-mix(in srgb, var(--accent-scene) 14%, transparent)",
-    borderColor: "color-mix(in srgb, var(--accent-scene) 36%, transparent)",
+    backgroundColor: "color-mix(in srgb, var(--accent-scene) 16%, transparent)",
+    borderRadius: "12px",
   };
 }
 
@@ -69,9 +69,8 @@ export function LeftIconRail({
     <nav
       data-testid="left-icon-rail"
       aria-label="Studio navigation"
-      className="lantern-no-print lantern-chrome lantern-studio-rail hidden h-full w-[52px] shrink-0 flex-col items-center justify-between border-r py-2.5 lg:flex"
+      className="lantern-no-print lantern-chrome lantern-studio-rail hidden h-full w-[52px] shrink-0 flex-col items-center justify-between py-3 lg:flex"
       style={{
-        borderColor: "var(--border-soft)",
         color: "var(--text-primary)",
       }}
     >
