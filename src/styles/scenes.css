@@ -1,0 +1,67 @@
+/* =============================================
+ * scenes.css - SceneStage palettes, base backdrops, Paper scrim, and Living Scene hooks
+ * ============================================= */
+
+/* M0 base stage styling (expanded by atmosphere-art worker with 16-color palettes and overlays) */
+.lantern-scene-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: var(--bg-deep);
+}
+
+.lantern-scene-stage[data-scene="ember-cabin"] {
+  background: radial-gradient(circle at 18% 72%, rgba(245, 184, 92, 0.16), transparent 44%),
+    linear-gradient(180deg, #090d1a 0%, #0b1020 55%, #161824 100%);
+}
+
+.lantern-scene-stage[data-scene="rainy-cafe"] {
+  background: radial-gradient(circle at 82% 24%, rgba(232, 168, 124, 0.16), transparent 42%),
+    linear-gradient(180deg, #141018 0%, #1c1522 58%, #15121a 100%);
+}
+
+.lantern-scene-stage[data-scene="night-forest"] {
+  background: radial-gradient(circle at 22% 76%, rgba(110, 231, 200, 0.14), transparent 44%),
+    linear-gradient(180deg, #06110e 0%, #071410 56%, #0d231c 100%);
+}
+
+.lantern-scene-stage[data-scene="lamplight-field"] {
+  background: radial-gradient(circle at 24% 48%, rgba(242, 198, 109, 0.16), transparent 42%),
+    linear-gradient(180deg, #0a0e1c 0%, #10162b 62%, #181f16 100%);
+}
+
+.lantern-scene-stage[data-scene="neon-desk"] {
+  background: radial-gradient(circle at 84% 72%, rgba(92, 255, 157, 0.14), transparent 42%),
+    linear-gradient(180deg, #05090b 0%, #0b171f 58%, #070d11 100%);
+}
+
+.lantern-scene-stage[data-scene="fuji-window"] {
+  background: radial-gradient(circle at 78% 78%, rgba(242, 163, 160, 0.18), transparent 45%),
+    linear-gradient(180deg, #1c1122 0%, #2a1730 58%, #1a1020 100%);
+}
+
+.lantern-scene-base-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+.lantern-scene-scrim {
+  position: absolute;
+  inset: 0;
+  background-color: var(--bg-scene-scrim);
+  transition: background-color 400ms ease;
+}
+
+.lantern-scene-glow {
+  position: absolute;
+  inset: 0;
+  opacity: calc(var(--momentum, 0) * 0.22);
+  background: radial-gradient(circle at 50% 85%, var(--accent-scene), transparent 65%);
+  transition: opacity 2s ease;
+}

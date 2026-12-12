@@ -1,0 +1,18 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Local logs, verification evidence, and raw art plates
+logs/
+reports/
+assets/scenes-raw/
+
+# OS and editor noise
+.DS_Store
+Thumbs.db

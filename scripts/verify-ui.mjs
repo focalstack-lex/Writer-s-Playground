@@ -1,0 +1,240 @@
+#!/usr/bin/env node
+// =============================================
+// verify-ui.mjs - Lantern Playwright UI Verification Drive
+// =============================================
+// Implements the Severus 5-part UI verification contract:
+//   1. Launch: start Vite on 127.0.0.1:5173 (--strictPort)
+//   2. Doctor: verify port availability and served HTML root
+//   3. Drive:  interact via stable testids across desktop, laptop, and mobile
+//   4. Evidence: capture screenshots, summary.json, and console.log
+//   5. Cleanup: kill only the spawned dev server PID tree
+//
+// Usage: npm run verify:ui [-- --headed]
+
+import { spawn } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
+const REPO_DIR = resolve(SCRIPT_DIR, "..");
+const VITE_BIN = join(REPO_DIR, "node_modules", "vite", "bin", "vite.js");
+
+const HOST = "127.0.0.1";
+const PORT = 5173;
+const BASE_URL = `http://${HOST}:${PORT}`;
+const READY_TIMEOUT_MS = 45_000;
+const STEP_TIMEOUT_MS = 8_000;
+const HEADED = process.argv.includes("--headed");
+
+const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+const EVIDENCE_DIR = join(REPO_DIR, "reports", "ui-verification", stamp);
+
+const results = [];
+const consoleErrors = [];
+const pageErrors = [];
+const consoleLines = [];
+
+function record(step, passed, detail = "") {
+  results.push({ step, passed, detail });
+  const tag = passed ? "PASS" : "FAIL";
+  process.stdout.write(`[${tag}] ${step}${detail ? ` :: ${detail}` : ""}\n`);
+}
+
+function sleep(ms) {
+  return new Promise((done) => setTimeout(done, ms));
+}
+
+async function isPortAlreadyListening() {
+  try {
+    const res = await fetch(BASE_URL, { signal: AbortSignal.timeout(1500) });
+    return res.ok;
+  } catch {
+    // Expected when the port is free before launch.
+    return false;
+  }
+}
+
+async function waitForServer() {
+  const deadline = Date.now() + READY_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(BASE_URL, { signal: AbortSignal.timeout(3000) });
+      if (response.ok) {
+        const body = await response.text();
+        return { ok: true, servesApp: body.includes('id="root"') };
+      }
+    } catch {
+      // Dev server is still starting.
+    }
+    await sleep(400);
+  }
+  return { ok: false, servesApp: false };
+}
+
+function startDevServer() {
+  const child = spawn(
+    process.execPath,
+    [VITE_BIN, "--host", HOST, "--port", String(PORT), "--strictPort"],
+    {
+      cwd: REPO_DIR,
+      env: { ...process.env, BROWSER: "none", CI: "1" },
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
+  let log = "";
+  child.stdout.on("data", (chunk) => {
+    log += chunk.toString();
+  });
+  child.stderr.on("data", (chunk) => {
+    log += chunk.toString();
+  });
+  return { child, readLog: () => log };
+}
+
+function stopDevServer(child) {
+  if (!child || child.exitCode !== null) return;
+  if (process.platform === "win32") {
+    spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+  } else {
+    child.kill("SIGTERM");
+  }
+}
+
+async function hasNoHorizontalOverflow(page) {
+  return page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+}
+
+async function drive(browser) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+
+  page.on("crash", () => {
+    pageErrors.push("renderer crashed");
+  });
+  page.on("console", (msg) => {
+    const line = `[${msg.type()}] ${msg.text()}`;
+    consoleLines.push(line);
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => {
+    pageErrors.push(err.message);
+  });
+
+  // 1. Desktop shell renders in Night theme
+  await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector('[data-testid="lantern-shell"]', { timeout: STEP_TIMEOUT_MS });
+  const topbarVisible = await page.locator('[data-testid="lantern-topbar"]').isVisible();
+  const panelVisible = await page.locator('[data-testid="writing-panel"]').isVisible();
+  const desktopNoOverflow = await hasNoHorizontalOverflow(page);
+  await page.screenshot({ path: join(EVIDENCE_DIR, "01-desktop-night.png") });
+  record(
+    "Desktop (1440x900) shell renders with zero overflow",
+    topbarVisible && panelVisible && desktopNoOverflow,
+    `topbar=${topbarVisible} panel=${panelVisible} noOverflow=${desktopNoOverflow}`,
+  );
+
+  // 2. Typing updates word count
+  const editor = page.locator('[data-testid="editor-surface"]');
+  await editor.fill("A warm lamp in the quiet woods.");
+  const wordCountText = (await page.locator('[data-testid="word-count"]').textContent()) ?? "";
+  record(
+    "Typing updates live word count",
+    wordCountText.trim() === "7 words",
+    `text="${wordCountText.trim()}"`,
+  );
+
+  // 3. Scene switch + Paper theme toggle
+  await page.locator('[data-testid="scene-select"]').selectOption("night-forest");
+  await page.locator('[data-testid="theme-toggle"]').click();
+  await sleep(250);
+  const activeTheme = await page.evaluate(() => document.documentElement.dataset.theme);
+  const activeScene = await page.evaluate(() => document.documentElement.dataset.scene);
+  await page.screenshot({ path: join(EVIDENCE_DIR, "02-desktop-paper-forest.png") });
+  record(
+    "Scene switcher and Paper theme toggle update document state",
+    activeTheme === "paper" && activeScene === "night-forest",
+    `theme=${activeTheme} scene=${activeScene}`,
+  );
+
+  // 4. Laptop viewport (1280x720)
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await sleep(150);
+  const laptopNoOverflow = await hasNoHorizontalOverflow(page);
+  await page.screenshot({ path: join(EVIDENCE_DIR, "03-laptop-1280x720.png") });
+  record("Laptop (1280x720) layout stays within viewport", laptopNoOverflow);
+
+  // 5. Mobile viewport (390x844) + collapsible drawer
+  await page.setViewportSize({ width: 390, height: 844 });
+  await sleep(150);
+  await page.locator('[data-testid="mobile-menu-toggle"]').click();
+  const drawerVisible = await page.locator('[data-testid="mobile-drawer"]').isVisible();
+  const mobileNoOverflow = await hasNoHorizontalOverflow(page);
+  await page.screenshot({ path: join(EVIDENCE_DIR, "04-mobile-390x844.png") });
+  record(
+    "Mobile (390x844) drawer opens with zero overflow",
+    drawerVisible && mobileNoOverflow,
+    `drawer=${drawerVisible} noOverflow=${mobileNoOverflow}`,
+  );
+
+  // 6. Reduced motion check
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await sleep(100);
+  const stillVisible = await page.locator('[data-testid="writing-panel"]').isVisible();
+  record("Reduced motion keeps writing surface usable", stillVisible);
+
+  // 7. Zero console/page errors
+  record(
+    "Zero console errors and uncaught page errors",
+    consoleErrors.length === 0 && pageErrors.length === 0,
+    `consoleErrors=${consoleErrors.length} pageErrors=${pageErrors.length}`,
+  );
+
+  await context.close();
+}
+
+async function main() {
+  mkdirSync(EVIDENCE_DIR, { recursive: true });
+
+  // Doctor: check port is not already busy
+  if (await isPortAlreadyListening()) {
+    record("Doctor: port 5173 is free before launch", false, "Port 5173 is already in use");
+    process.exit(1);
+  }
+
+  const server = startDevServer();
+  let browser;
+  try {
+    const ready = await waitForServer();
+    record(
+      "Doctor: Vite serves Lantern root HTML",
+      ready.ok && ready.servesApp,
+      ready.ok ? "ok" : server.readLog().slice(-300),
+    );
+    if (!ready.ok || !ready.servesApp) {
+      process.exitCode = 1;
+      return;
+    }
+
+    browser = await chromium.launch({ headless: !HEADED });
+    await drive(browser);
+  } finally {
+    if (browser) await browser.close();
+    stopDevServer(server.child);
+    writeFileSync(join(EVIDENCE_DIR, "console.log"), consoleLines.join("\n"), "utf8");
+    const passed = results.every((r) => r.passed);
+    writeFileSync(
+      join(EVIDENCE_DIR, "summary.json"),
+      JSON.stringify({ passed, timestamp: stamp, results, consoleErrors, pageErrors }, null, 2),
+      "utf8",
+    );
+    process.stdout.write(`Evidence saved to ${EVIDENCE_DIR}\n`);
+    if (!passed) process.exitCode = 1;
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

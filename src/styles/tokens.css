@@ -1,0 +1,103 @@
+/* =============================================
+ * tokens.css - Lantern design tokens (Night, Paper, Typography, Scene Accents)
+ * ============================================= */
+
+:root {
+  /* Typography stacks (all self-hosted via @fontsource) */
+  --font-editor-literata: "Literata Variable", Georgia, serif;
+  --font-editor-atkinson: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-editor-courier: "Courier Prime", "Courier New", monospace;
+  --font-ui: "Nunito Sans Variable", system-ui, -apple-system, sans-serif;
+  --font-pixel: "Pixelify Sans Variable", monospace;
+
+  /* Active editor typography defaults */
+  --editor-font: var(--font-editor-literata);
+  --editor-size: 18px;
+  --editor-line-height: 1.7;
+  --editor-measure: 68ch;
+
+  /* Night theme defaults */
+  --bg-deep: #0b1020;
+  --bg-panel-rgb: 14, 18, 32;
+  --panel-opacity: 0.76;
+  --bg-panel: rgba(var(--bg-panel-rgb), var(--panel-opacity));
+  --bg-surface: rgba(18, 24, 42, 0.88);
+  --bg-surface-hover: rgba(242, 234, 217, 0.08);
+  --bg-scene-scrim: rgba(11, 16, 32, 0.12);
+  --text-primary: #f2ead9;
+  --text-muted: #a8a290;
+  --accent-amber: #f5b85c;
+  --accent-teal: #6ee7c8;
+  --accent-scene: #f5b85c;
+  --border-soft: rgba(242, 234, 217, 0.14);
+  --border-strong: rgba(242, 234, 217, 0.28);
+  --shadow-panel: 0 24px 64px rgba(4, 7, 15, 0.55);
+
+  /* Living scene CSS signals */
+  --momentum: 0;
+  --sprint-progress: 0;
+
+  /* Radius and spacing */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+}
+
+/* Paper theme */
+:root[data-theme="paper"] {
+  --bg-deep: #f6f0e2;
+  --bg-panel-rgb: 255, 251, 242;
+  --panel-opacity: 0.9;
+  --bg-panel: rgba(var(--bg-panel-rgb), var(--panel-opacity));
+  --bg-surface: rgba(255, 251, 242, 0.95);
+  --bg-surface-hover: rgba(42, 38, 32, 0.06);
+  --bg-scene-scrim: rgba(246, 240, 226, 0.38);
+  --text-primary: #2a2620;
+  --text-muted: #5c574b;
+  --border-soft: rgba(42, 38, 32, 0.14);
+  --border-strong: rgba(42, 38, 32, 0.28);
+  --shadow-panel: 0 20px 56px rgba(42, 38, 32, 0.14);
+}
+
+/* Per-scene accent colors (Night >= 3:1 against dark panel, Paper >= 3:1 against cream panel) */
+:root[data-scene="ember-cabin"] {
+  --accent-scene: #f5b85c;
+}
+:root[data-theme="paper"][data-scene="ember-cabin"] {
+  --accent-scene: #9a5d0c;
+}
+
+:root[data-scene="rainy-cafe"] {
+  --accent-scene: #e8a87c;
+}
+:root[data-theme="paper"][data-scene="rainy-cafe"] {
+  --accent-scene: #9c4a32;
+}
+
+:root[data-scene="night-forest"] {
+  --accent-scene: #6ee7c8;
+}
+:root[data-theme="paper"][data-scene="night-forest"] {
+  --accent-scene: #156e5c;
+}
+
+:root[data-scene="lamplight-field"] {
+  --accent-scene: #f2c66d;
+}
+:root[data-theme="paper"][data-scene="lamplight-field"] {
+  --accent-scene: #8c620a;
+}
+
+:root[data-scene="neon-desk"] {
+  --accent-scene: #5cff9d;
+}
+:root[data-theme="paper"][data-scene="neon-desk"] {
+  --accent-scene: #136e3b;
+}
+
+:root[data-scene="fuji-window"] {
+  --accent-scene: #f2a3a0;
+}
+:root[data-theme="paper"][data-scene="fuji-window"] {
+  --accent-scene: #9b3d4a;
+}

@@ -22,3 +22,19 @@ Aligned `docs/superpowers/specs/2026-12-12-lantern-design.md` (Revision 3) and `
 - Rewrote `docs/prompts/scene-creation-prompt.md` as a two-stage pipeline (Stage 1 image generation briefs + quantization rules; Stage 2 `SceneStage`, six Living Scene overlay components, `scenes.css`, `docs/scenes.md`, `docs/licenses/art.md`, and `verify:ui` proof).
 
 Verification: checked all three modified markdown files for em-dashes, en-dashes, and emojis (zero matches); verified consistent section paths across spec and prompt. Spec and prompt only, no code build yet.
+
+## [2026-12-12] M0 Setup complete
+
+Scaffolded the Lantern M0 foundation and Severus quality gates:
+
+- Toolchain: Vite 6, React 18, TypeScript strict, Tailwind CSS v4, Vitest + Testing Library + fake-indexeddb, Playwright, sharp, and five local `@fontsource` families (Literata, Atkinson Hyperlegible, Courier Prime, Nunito Sans, Pixelify Sans) bundled with zero external network calls.
+- Frozen contracts (`src/types/lantern.ts`), Dexie v1 schema (`src/lib/db.ts` with `docs`, `projects`, `snapshots`, `settings` and project/soft-delete indexes), Tauri-ready file/clipboard/print adapter (`src/lib/storage.ts`), canonical six-scene registry (`src/lib/scenes.ts`), Night/Paper design tokens (`src/styles/tokens.css`, `src/styles/app.css`, `src/styles/scenes.css`), centralized Lucide icon registry (`src/components/ui/icons.ts`), and responsive M0 shell (`src/app/App.tsx`).
+- Severus gates: `eslint-rules/lantern-invariants.js` (zero emoji, zero em/en dashes, no silent catch, no secrets, no hardcoded hex in components, centralized icon imports), `scripts/generate-code-map.mjs` -> `docs/CODE_MAP.md`, `docs/FEATURE_MAP.md`, `scripts/verify-ui.mjs`, `.github/workflows/verify.yml`, and Second Brain registration (`Severus/second-brain/notes/Lantern.md`).
+
+Verification:
+- `npm run map:code:check`: PASS (`c1cf689a5cbb`)
+- `npm run typecheck`: PASS
+- `npm run lint`: PASS
+- `npm test`: PASS (1 file, 4/4 tests)
+- `npm run build`: PASS (2.03s)
+- `npm run verify:ui`: PASS (8/8 checks across 1440x900, 1280x720, 390x844, Night/Paper, scene switcher, mobile drawer, reduced motion, zero console/page errors; evidence in `reports/ui-verification/2026-12-12T12-30-55`).
