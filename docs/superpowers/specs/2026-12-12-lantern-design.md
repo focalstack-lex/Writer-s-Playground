@@ -1,0 +1,417 @@
+# Lantern: Design Spec
+
+Cozy pixel writing environment for aspiring creatives.
+
+- Status: Draft for review
+- Date: 2026-12-12
+- Product owner: Lex Matondo
+- Author: SubQ Savant (OpenCode session)
+- Working title: Lantern (alternatives: Lamplight, Ember, Nightpage)
+
+This document is written for an agent takeover. It is self-contained: a new agent should be able to read it, pick up the next milestone, and continue without the original conversation.
+
+---
+
+## 1. Summary
+
+Lantern is a web-first writing app with a local-first core. A visitor lands on a calm page, picks a mood, and writes immediately. The experience is built around three pillars:
+
+1. Atmosphere: animated pixel-art scenes, typing sounds, and ambience that make sitting down to write feel like entering a cozy place.
+2. Zero-friction writing: a familiar rich text editor (Google Docs-style toolbar) with a floating formatting popup on text selection (Reedsy Studio-style), markdown shortcuts, autosave, and export.
+3. Momentum: six writing modes with templates, a sprint timer, and word goals.
+
+No account is required. Optional accounts exist only for syncing across devices in a later milestone.
+
+## 2. Goals and non-goals
+
+### Goals
+
+- Open the site and start writing in under five seconds, with no signup.
+- Never lose a word: autosave plus recovery snapshots plus export.
+- Make writing feel relaxing and fun through scene, sound, and a calm interface.
+- Serve all aspiring creatives: fiction, essay, poem, journal, blog, screenplay.
+- Stay private by default: all data stays in the browser in v1.
+- Architected so a desktop app (Tauri) and optional sync can be added later without a rewrite.
+
+### Non-goals for v1
+
+- Real-time collaboration, social features, community.
+- AI generation or AI editing.
+- Mobile app (responsive layout only, no native app).
+- Desktop app (later via Tauri).
+- User-uploaded backgrounds or sounds.
+- Cloud sync or mandatory accounts.
+- Music channel with licensed tracks (see section 8; mixer reserves the channel).
+- Comments, outline panel, character notes, corkboard, prompts, streaks, DOCX/EPUB export (all later).
+
+## 3. Audience and success criteria
+
+Audience: aspiring creatives who love writing. Students, hobbyist novelists, poets, journalers, bloggers, screenwriters. Not professional publishing workflows. They use a laptop, may have a modest machine, and want the app to feel like a treat, not a tool.
+
+Success criteria for v1:
+
+- A first-time visitor writes their first sentence within 30 seconds.
+- A writer can finish a full sprint (25 minutes) without touching settings.
+- Reloading the page never loses more than the last second of typing.
+- The app is still pleasant and usable with sound muted and animations reduced.
+
+## 4. Experience principles
+
+- The page is the hero. Chrome recedes; the text is the brightest thing on screen.
+- Atmosphere, not dashboard. No red badges, no guilt. Stats are gentle and optional.
+- Familiar controls, delightful frame. Google Docs-style editing inside a pixel world.
+- Local-first. Your words are yours. The app works offline and exports freely.
+- Quiet by default. Sounds start only after a user gesture, and one button mutes everything.
+- Slow motion. Animations are ambient and subtle, and respect `prefers-reduced-motion`.
+
+## 5. v1 scope
+
+The seven v1 pillars:
+
+1. Editor: rich text with toolbar, selection bubble menu, markdown shortcuts, smart quotes.
+2. Modes and templates: fiction, essay, poem, journal, blog, screenplay.
+3. Scenes and themes: six animated pixel scenes, per-scene accent, night and paper themes, text panel dimmer.
+4. Sounds: five typing packs, per-scene ambience, mixer (keys and ambience; music channel reserved).
+5. Sprint timer with optional word goal.
+6. Local document library, autosave, recovery snapshots, export.
+7. Settings: typography, scene, sound, sprint defaults, data management.
+
+Optional accounts and sync are milestone 7, after v1.
+
+## 6. Visual design
+
+Identity: cozy pixel art, soft glow, lo-fi night. Reference mood (from product owner's references): a glowing forest at night, a lit apartment block in the dark, a cyberpunk desk with green monitors, a street lamp in a field of tall grass, a cabin with a tall friendly silhouette, a sunset window framing a mountain, a warm cafe interior at dusk, a rainy city office. The references are mood only. All shipped art must be original.
+
+### Typography
+
+- Editor body: Literata (warm serif), with Atkinson Hyperlegible offered as an accessible alternative. Screenplay uses Courier Prime.
+- UI: Nunito Sans.
+- Pixel accent: Pixelify Sans, used only for the logo, mode labels, and small playful accents. Never for body text.
+- Editor size default 18px, range 14 to 24. Line height default 1.7. Measure default 68ch, range 50 to 90.
+
+### Color tokens
+
+All colors live as CSS variables in `src/styles/tokens.css`. No hardcoded colors in components.
+
+Night theme (default):
+
+- `--bg-deep: #0b1020`
+- `--bg-panel: rgba(14, 18, 32, 0.72)`
+- `--text-primary: #f2ead9`
+- `--text-muted: #a8a290`
+- `--accent-amber: #f5b85c`
+- `--accent-teal: #6ee7c8`
+- `--border-soft: rgba(242, 234, 217, 0.12)`
+
+Paper theme: warm cream surface (`#f6f0e2`), ink text (`#2a2620`), muted olive, same per-scene accent logic with adjusted contrast.
+
+- `--bg-deep: #f6f0e2`
+- `--bg-panel: rgba(255, 251, 242, 0.82)`
+- `--text-primary: #2a2620`
+- `--text-muted: #6f6a5c`
+- `--border-soft: rgba(42, 38, 32, 0.12)`
+
+Each scene defines one accent color, exposed as `--accent-scene`, used for focus rings, the sprint ring, and small highlights.
+
+### Layout
+
+- Editor screen: full-bleed scene background, centered text column on a translucent panel, slim top bar (document title, save state, sound toggle, settings), footer with word count and sprint widget.
+- Panel opacity is user-adjustable (default 0.72) so text always wins over the art.
+
+### Motion
+
+- Scene animation: flickering lamp glow, drifting particles, rain, swaying grass. CSS transforms and opacity only. Slow, 6 to 20 second cycles.
+- Scene changes crossfade over 1.2 seconds.
+- No bounce, no confetti, no attention-seeking motion.
+
+## 7. Scenes
+
+Six scenes ship in v1. Each has: original pixel art (animated), an ambience loop, an accent color, and a short poetic description.
+
+1. Ember Cabin. A wooden cabin in a dark clearing, warm windows, a tall friendly silhouette at the edge of the trees. Ambience: fireplace crackle and night wind. Accent: amber.
+2. Rainy Cafe. A warm cafe interior at dusk, rain on the windows. Ambience: cafe murmur and rain. Accent: warm rose.
+3. Night Forest. Glowing teal foliage and fireflies. Ambience: crickets and soft wind. Accent: teal.
+4. Lamplight Field. A street lamp in tall grass under a starry sky. Ambience: wind through grass. Accent: golden.
+5. Neon Desk. A cyberpunk workstation with green monitors. Ambience: distant city hum and a soft synth pad. Accent: neon green.
+6. Fuji Window. A room window framing a pink sunset over a mountain. Ambience: evening breeze. Accent: dusty rose.
+
+Art requirements: webp, 1920px wide max, lazy loaded, dark enough for cream text, animation implemented in CSS layers over a static base image (no video files). Scene thumbnails: 480px wide.
+
+## 8. Sound
+
+### Typing packs (5)
+
+- Mechanical: crisp clack, distinct Enter.
+- Soft Laptop: muted, low.
+- Typewriter: heavy keys, carriage ding on Enter.
+- Quill: scratchy, dry.
+- Pencil: graphite on paper.
+
+Each pack contains 4 to 6 key variants and a distinct Enter sound. Playback: on keydown in the editor, random variant, pitch jitter +/- 5 percent, volume from the mixer. Space is slightly softer than letters. No sound for modifier keys.
+
+### Ambience
+
+One seamless loop per scene, 30 to 90 seconds, crossfaded over 1.5 seconds on scene change.
+
+### Mixer
+
+- Channels: Keys, Ambience, Music (reserved).
+- Per-channel volume sliders, master mute, and a typing pack selector.
+- Preferences persist in local settings.
+- Audio unlocks only after a user gesture (browser autoplay rules). Until then, the sound toggle shows a muted state.
+- Music channel ships only with properly licensed tracks. If none are available, hide the channel rather than ship silence.
+
+### Assets
+
+Royalty-free or commissioned, with license records in `docs/licenses/audio.md`. Keep loops small (OGG and MP3 fallbacks). Lazy load ambience per scene.
+
+## 9. Modes and templates
+
+Each mode defines a starter template, editor rules, and a typography preset. A document's mode is fixed at creation but can be changed later with a warning (formatting may shift).
+
+- Fiction: chapter heading, body text, scene break ornament (typing `***` transforms to a centered ornament), smart quotes on. Template: chapter title plus a short prompt line.
+- Essay: title, subtitle, body. Template with a thesis placeholder.
+- Poem: preserves leading spaces and line breaks, no auto lists, no justification. Template: title plus two stanza lines.
+- Journal: auto date header, freeform body. Template with today's date.
+- Blog: title, subtitle, H2/H3 structure, prominent link action.
+- Screenplay: element detection (see section 10). Template: FADE IN plus one scene.
+
+## 10. Editor behavior
+
+Engine: TipTap (ProseMirror) with React.
+
+### Top toolbar (Google Docs-style)
+
+Undo, redo, paragraph style dropdown (Normal, H1, H2, H3), bold, italic, underline, strikethrough, bullet list, numbered list, blockquote, code block, link, clear formatting. Buttons show active state based on the cursor position.
+
+### Selection bubble menu (Reedsy Studio-style)
+
+Appears above the selection, dark compact pill with: paragraph style, H1, alignment, bullet list, numbered list, quote, code, bold, italic, underline, strikethrough, clear formatting, link, highlight. Actions apply to the selection. On small screens the bubble becomes a bottom sheet.
+
+### Markdown shortcuts
+
+`#` to H1 (through H3), `-` or `*` to bullet, `1.` to ordered list, `>` to quote, triple backticks to code block, `**bold**`, `*italic*`, `~~strike~~`, `[text](url)`, `***` to scene break ornament in fiction mode. Smart quotes and dashes via the typography extension.
+
+### Screenplay detection
+
+Elements: Scene Heading, Action, Character, Parenthetical, Dialogue, Transition.
+
+- A line starting with INT. or EXT. (case-insensitive) becomes a Scene Heading on Enter.
+- After a scene heading, Enter gives Action.
+- A short all-caps line at the start of a block becomes Character, and Enter after it gives Dialogue.
+- In Dialogue, Enter gives a new Character line after two empty Enters, otherwise a new dialogue line.
+- Tab cycles element types manually.
+- Transitions like CUT TO: right-align and uppercase.
+
+Styling: Courier Prime, standard indents (character 2.2in, dialogue 1.6in from character, parenthetical 1.4in).
+
+### Autosave and snapshots
+
+- Debounced save to IndexedDB 800ms after the last keystroke.
+- Save indicator: "Saved" with a subtle dot, "Saving" while pending.
+- Recovery snapshot every 5 minutes of active editing or every 100 changes, keeping the last 20 per document.
+- Request persistent storage (`navigator.storage.persist`) on first document creation.
+
+## 11. Screens and flows
+
+1. Library (home): greeting, "New document" with mode cards (template preview, blank option), document list (title, mode, words, updated), search, sort (recent, title), delete with confirmation. A scene preview strip lets the user change the current scene mood.
+2. Editor: the main screen described in section 6. Back to library, title editing inline, export menu, settings drawer.
+3. Scene picker: drawer of scene cards (thumbnail, name, mood line, ambience name).
+4. Sound panel: typing pack selector, mixer sliders, mute.
+5. Sprint panel: duration presets (10, 15, 25, custom), optional word goal, start, pause, reset, progress ring, gentle chime on completion.
+6. Settings: theme (night, paper), scene, typography (font, size, measure, line height, panel opacity), sounds, sprint defaults, data (export all, clear all with typed confirmation).
+7. Auth (milestone 7): sign in, sign up, sync status.
+
+First-run onboarding: a small card with three steps (pick a scene, pick a sound, start writing) and a "Begin" button that unlocks audio. Skippable.
+
+## 12. Architecture
+
+- Build: Vite, React 18+, TypeScript strict.
+- Editor: TipTap (ProseMirror) with StarterKit, underline, link, typography, character count, placeholder, highlight, and a custom screenplay extension.
+- State: Zustand stores (`useDocuments`, `useSettings`, `useSprint`, `useSound`).
+- Persistence: IndexedDB via Dexie.
+- Styling: Tailwind CSS plus CSS variables. All design tokens in `src/styles/tokens.css`.
+- Icons: lucide-react only, declared centrally in `src/components/ui/icons.ts`.
+- Audio: Howler.js for sample playback and looping, over the Web Audio API for gain and crossfades.
+- PWA: vite-plugin-pwa for offline app shell.
+- Fonts: self-hosted in `public/fonts`.
+- Hosting: any static host (Vercel, Netlify, Cloudflare Pages).
+- Tests: Vitest plus Testing Library for units, Playwright for end-to-end editor flows.
+
+No network requests in v1 beyond loading the app's own static assets.
+
+### Suggested file structure
+
+```
+docs/superpowers/specs/     this spec and future plans
+logs/                       existing journal directory
+public/
+  fonts/
+  scenes/                   scene art and thumbnails
+  sounds/typing/            one folder per pack
+  sounds/ambience/          one loop per scene
+src/
+  app/                      shell, routing, layout
+  components/
+    editor/                 Editor, Toolbar, BubbleMenu, extensions/
+    scenes/                 SceneBackground, ScenePicker
+    sound/                  SoundProvider, Mixer
+    sprint/                 SprintTimer
+    library/                DocumentList, NewDocument
+    settings/               SettingsDrawer
+    ui/                     primitives, icons.ts
+  lib/                      db.ts, export.ts, sound.ts, wordCount.ts, templates.ts, modes.ts
+  stores/
+  styles/                   tokens.css, editor.css, scenes.css
+```
+
+## 13. Data model
+
+```ts
+type WritingMode = 'fiction' | 'essay' | 'poem' | 'journal' | 'blog' | 'screenplay';
+
+interface Doc {
+  id: string;              // uuid
+  title: string;
+  mode: WritingMode;
+  contentJSON: JSONContent;
+  plainText: string;
+  wordCount: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+interface Snapshot {
+  id: string;
+  docId: string;
+  contentJSON: JSONContent;
+  createdAt: number;
+}
+
+interface Settings {
+  sceneId: string;
+  themeMode: 'night' | 'paper';
+  editorFont: 'literata' | 'atkinson' | 'courier';
+  fontSize: number;
+  measure: number;
+  lineHeight: number;
+  panelOpacity: number;
+  sound: {
+    enabled: boolean;
+    typingPack: string;
+    keyVolume: number;
+    ambienceVolume: number;
+    masterMuted: boolean;
+  };
+  sprint: {
+    durationMinutes: number;
+    goalWords: number | null;
+  };
+}
+```
+
+Dexie schema:
+
+```ts
+db.version(1).stores({
+  docs: 'id, updatedAt, mode',
+  snapshots: 'id, docId, createdAt',
+  settings: 'key',
+});
+```
+
+## 14. Accounts and sync (milestone 7)
+
+- Local-first stays the default. Signing in is optional.
+- Provider: Supabase (auth plus Postgres).
+- Sync unit: one document row per doc, with `updated_at` and a revision counter.
+- Conflict rule: last write wins per document, with the losing version saved to a local snapshot before overwrite.
+- Sync queue in IndexedDB, retried on reconnect.
+- No document leaves the machine unless the user is signed in.
+
+## 15. Export
+
+- Markdown (.md) from the editor JSON through a serializer.
+- Plain text (.txt).
+- HTML (.html) with inline styles matching the current theme.
+- PDF via a print stylesheet ("Export PDF" opens print).
+- Later: DOCX, EPUB.
+
+Filenames: slugified title plus date.
+
+## 16. Accessibility and performance
+
+- Full keyboard navigation, visible focus rings using the scene accent.
+- Contrast on the text panel at least 4.5:1 in both themes.
+- `prefers-reduced-motion` disables scene animation and crossfades.
+- All audio is optional and muted by default until a gesture.
+- Scene images lazy loaded, animations transform and opacity only, target 60fps on an integrated GPU.
+- Editor stays smooth at 50,000 words (test with a generated document).
+
+## 17. Testing and acceptance criteria
+
+### v1 acceptance checklist
+
+- A fresh visitor can create a document and type within two clicks, and the text survives a reload (autosave within 1 second).
+- Bold, italic, underline, strike, H1 to H3, lists, quote, code, and link work from both the toolbar and the bubble menu.
+- Selecting text shows the bubble menu above the selection.
+- Markdown shortcuts produce the same formatting as the toolbar.
+- All six modes create templated documents; screenplay detection handles INT./EXT., character, dialogue, and parenthetical.
+- Six scenes render with animation, each with distinct ambience; text remains readable over every scene.
+- Five typing packs play on keypress; mixer sliders and master mute work; preferences persist.
+- Sprint timer counts down, tracks the word goal, pauses, resets, and chimes at zero.
+- Library lists, searches, opens, and deletes documents.
+- Export produces valid Markdown, TXT, and HTML; print preview is clean.
+- App loads and works offline after the first visit.
+- Reduced motion and muted audio leave the app fully usable.
+- No data leaves the device in v1 (verify in the network tab).
+
+### Testing
+
+- Unit: word count, slugify, markdown serializer, screenplay detection rules, template generation.
+- Integration: autosave and reload, settings persistence, export output.
+- E2E (Playwright): create, write, format, switch scene, sprint, export, reload recovery.
+- Manual: audio quality, animation smoothness, readability over each scene.
+
+## 18. Milestones
+
+Each milestone ends with tests passing and a short entry in the journal.
+
+- M0 Setup: Vite + React + TS scaffold, Tailwind, tokens, fonts, app shell, routing, base layout.
+- M1 Editor core: TipTap editor, toolbar, bubble menu, markdown shortcuts, autosave, library, export.
+- M2 Atmosphere: six scenes (placeholder art acceptable initially), theme tokens, settings drawer, typography controls.
+- M3 Sound: typing packs, ambience, mixer, persistence, audio unlock.
+- M4 Modes and templates: six modes, screenplay extension, mode switching.
+- M5 Momentum: sprint timer, word goal, footer stats.
+- M6 Polish: PWA offline, accessibility pass, performance pass, onboarding.
+- M7 Optional accounts and sync (post-v1).
+
+Definition of done for v1: the acceptance checklist passes, the app is deployed on a static host, and the README explains local development.
+
+## 19. Conventions for contributing agents
+
+- House style: no emojis anywhere, no em-dashes or en-dashes in UI copy, code comments, or docs.
+- All colors via tokens (`design-token-guard`). No hardcoded hex values in components.
+- Icons via lucide-react, declared centrally (`svg-optimizer`).
+- Components small and single-purpose. No file over 400 lines without a reason.
+- TypeScript strict, no `any` without a comment.
+- UI copy is warm, calm, and short. No exclamation marks. No guilt.
+- Preserve existing structure and working features. Change only what is necessary.
+- Verify with real command output before claiming a task is done.
+- Journal every change.
+
+## 20. Risks and open questions
+
+Risks:
+
+- Audio licensing and file size. Mitigation: license records, OGG with MP3 fallback, lazy loading.
+- Original pixel art production is the biggest unknown. Mitigation: CSS and gradient placeholder scenes first, art swapped in per scene without code changes.
+- IndexedDB eviction by the browser. Mitigation: persistent storage request, recovery snapshots, export reminders.
+- Scope creep. Mitigation: the non-goals list and milestones.
+
+Open questions:
+
+- Final product name (working title Lantern).
+- Scene art source: commission or generate. References are mood only.
+- Whether comments ship in v1. Current assumption: later.
+- Music channel: which licensed tracks, if any.
