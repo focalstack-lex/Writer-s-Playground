@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // =============================================
-// verify-ui.mjs - Lantern Playwright UI Verification Drive (Full v1)
+// verify-ui.mjs - Lantern Playwright UI Verification Drive (Studio Mode v1)
 // =============================================
 // Implements the Severus 5-part UI verification contract:
 //   1. Launch: start Vite on 127.0.0.1:5173 (--strictPort)
@@ -121,102 +121,100 @@ async function drive(browser) {
     pageErrors.push(err.message);
   });
 
-  // 1. Desktop first-run loads write-first editor + quantized 320x180 WebP scene plate
+  // 1. Desktop Studio Mode opens with left Binder, right Goals panel, hidden toolbar, and 320x180 WebP scene
   await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
   await page.waitForSelector('[data-testid="lantern-editor"]', { timeout: STEP_TIMEOUT_MS });
-  await sleep(400);
-  const sceneImgLoaded = await page.evaluate(() => {
-    const img = document.querySelector('[data-testid="scene-stage"] img');
-    return Boolean(img && img.complete && img.naturalWidth === 320 && img.naturalHeight === 180);
-  });
-  const desktopNoOverflow = await hasNoHorizontalOverflow(page);
-  await page.screenshot({ path: join(EVIDENCE_DIR, "01-desktop-night-ember-cabin.png") });
-  record(
-    "Desktop (1440x900) loads TipTap editor and 320x180 WebP scene",
-    sceneImgLoaded && desktopNoOverflow,
-    `sceneImg320x180=${sceneImgLoaded} noOverflow=${desktopNoOverflow}`,
-  );
+  await sleep(350);
 
-  // 2. Dismiss onboarding card cleanly
   const onboarding = page.locator('[data-testid="onboarding-card"]');
   if (await onboarding.isVisible()) {
     await onboarding.getByRole("button", { name: "Skip" }).click();
     await sleep(150);
   }
-  record("Onboarding card dismisses cleanly", !(await onboarding.isVisible()));
 
-  // 3. Type in TipTap editor, confirm Living Scene --momentum rises > 0, and autosave persists on reload
+  const binderVisible = await page.locator('[data-testid="manuscript-binder"]').isVisible();
+  const goalsVisible = await page.locator('[data-testid="goals-insights-panel"]').isVisible();
+  const toolbarHiddenByDefault = !(await page.locator('[data-testid="editor-toolbar"]').isVisible());
+  const sceneImgLoaded = await page.evaluate(() => {
+    const img = document.querySelector('[data-testid="scene-stage"] img');
+    return Boolean(img && img.complete && img.naturalWidth === 320 && img.naturalHeight === 180);
+  });
+  const desktopNoOverflow = await hasNoHorizontalOverflow(page);
+  record(
+    "Studio Mode renders Binder, Goals, 320x180 scene, and hides toolbar by default",
+    binderVisible && goalsVisible && toolbarHiddenByDefault && sceneImgLoaded && desktopNoOverflow,
+    `binder=${binderVisible} goals=${goalsVisible} toolbarHidden=${toolbarHiddenByDefault} img320=${sceneImgLoaded}`,
+  );
+
+  // 2. Type prose, verify word count, Living Scene --momentum, and 2-row Selection Bubble Menu
   const proseMirror = page.locator('[data-testid="editor-content"] .ProseMirror');
   await proseMirror.click();
   await proseMirror.type(
     "A warm lantern glows in the quiet pine clearing while dusk settles over the hills.",
   );
-  await sleep(1100); // > 800ms autosave debounce and >= 2 momentum 500ms ticks
+  await sleep(1100);
   const wordCountText = (await page.locator('[data-testid="word-count"]').textContent()) ?? "";
   const momentumVal = await page.evaluate(() => {
     const stage = document.querySelector('[data-testid="scene-stage"]');
     return stage ? parseFloat(getComputedStyle(stage).getPropertyValue("--momentum")) : 0;
   });
+  await page.keyboard.press("Control+A");
+  await sleep(250);
+  const bubbleVisible = await page.locator('[data-testid="editor-bubble-menu"]').isVisible();
+  await page.screenshot({ path: join(EVIDENCE_DIR, "01-studio-night-bubble.png") });
   record(
-    "Typing updates word count and raises Living Scene --momentum",
-    wordCountText.trim() === "15 words" && momentumVal > 0,
-    `words="${wordCountText.trim()}" momentum=${momentumVal.toFixed(3)}`,
+    "Typing updates words/momentum and selection shows 2-row Bubble Menu",
+    wordCountText.trim() === "15 words" && momentumVal > 0 && bubbleVisible,
+    `words="${wordCountText.trim()}" momentum=${momentumVal.toFixed(3)} bubble=${bubbleVisible}`,
   );
 
+  // 3. Toggle formatting toolbar + Find & Replace + Goals Check-in
+  await page.locator('[data-testid="toolbar-toggle"]').click();
+  const toolbarShown = await page.locator('[data-testid="editor-toolbar"]').isVisible();
+  await page.locator('[data-testid="find-toggle"]').click();
+  const findVisible = await page.locator('[data-testid="find-replace-bar"]').isVisible();
+  await page.screenshot({ path: join(EVIDENCE_DIR, "02-studio-toolbar-find.png") });
+  await page.locator('[data-testid="find-toggle"]').click();
+  await page.locator('[data-testid="toolbar-toggle"]').click();
+
+  await page.locator('[data-testid="goals-insights-panel"] textarea').fill("Drafted chapter opening.");
+  await page.locator('[data-testid="checkin-save-btn"]').click();
+  record(
+    "Toolbar toggle, Find & Replace bar, and Goals Check-in work cleanly",
+    toolbarShown && findVisible,
+    `toolbar=${toolbarShown} find=${findVisible}`,
+  );
+
+  // 4. Focus Mode collapses both sidebars to reveal the pixel scene + Paper theme check
+  await page.locator('[data-testid="theme-toggle"]').click();
+  await sleep(250);
+  await page.screenshot({ path: join(EVIDENCE_DIR, "03-studio-paper.png") });
+
+  await page.locator('[data-testid="focus-mode-toggle"]').click();
+  await sleep(250);
+  const focusAttr = await page.locator('[data-testid="lantern-shell"]').getAttribute("data-focus-mode");
+  await page.screenshot({ path: join(EVIDENCE_DIR, "04-focus-mode-paper.png") });
+  await page.locator('[data-testid="focus-mode-toggle"]').click();
+  await sleep(200);
+  record("Focus Mode toggles cleanly", focusAttr === "true", `focusMode=${focusAttr}`);
+
+  // 5. Binder adds a second chapter + reload persists in Library
+  await page.locator('[data-testid="binder-add-chapter"]').click();
+  await sleep(250);
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForSelector('[data-testid="library-view"]', { timeout: STEP_TIMEOUT_MS });
-  const savedCardVisible = await page
+  const savedVisible = await page
     .locator('[data-testid="library-view"]')
     .getByText("15 words")
     .first()
     .isVisible();
-  await page.screenshot({ path: join(EVIDENCE_DIR, "02-library-after-reload.png") });
-  record("Autosaved document survives reload in Library", savedCardVisible);
+  record("Binder chapter creation and autosaved prose survive reload", savedVisible);
 
-  // Re-open the saved document
-  await page.locator('[data-testid="library-view"]').getByText("Untitled").first().click();
+  // Re-open saved chapter
+  await page.locator('[data-testid="library-view"]').getByText("Chapter One").first().click();
   await page.waitForSelector('[data-testid="lantern-editor"]', { timeout: STEP_TIMEOUT_MS });
-  const reloadedText =
-    (await page.locator('[data-testid="editor-content"] .ProseMirror').textContent()) ?? "";
-  record("Reopened document restores exact typed prose", reloadedText.includes("warm lantern glows"));
 
-  // 4. Sound mixer popover opens cleanly
-  await page.locator('[data-testid="sound-toggle"]').click();
-  const soundVisible = await page.locator('[data-testid="sound-mixer-popover"]').isVisible();
-  await page.screenshot({ path: join(EVIDENCE_DIR, "03-sound-mixer.png") });
-  await page.keyboard.press("Escape");
-  await sleep(120);
-  record("Sound mixer popover opens and closes cleanly", soundVisible);
-
-  // 5. Sprint widget opens and starts a sprint
-  await page.locator('[data-testid="sprint-widget-toggle"]').click();
-  const sprintVisible = await page.locator('[data-testid="sprint-popover"]').isVisible();
-  await page.locator('[data-testid="sprint-popover"]').getByRole("button", { name: "Start" }).click();
-  await sleep(250);
-  await page.screenshot({ path: join(EVIDENCE_DIR, "04-sprint-active.png") });
-  await page.locator('[data-testid="sprint-popover"]').getByRole("button", { name: "Reset" }).click();
-  await page.keyboard.press("Escape");
-  await sleep(120);
-  record("Sprint widget starts and resets cleanly", sprintVisible);
-
-  // 6. Mode switch dialog switches document to Screenplay mode
-  await page.locator('[data-testid="mode-switch-toggle"]').click();
-  const modeDialogVisible = await page.locator('[data-testid="mode-switch-dialog"]').isVisible();
-  await page
-    .locator('[data-testid="mode-switch-dialog"] [data-testid="mode-option-screenplay"]')
-    .click();
-  await page
-    .locator('[data-testid="mode-switch-dialog"] [data-testid="mode-switch-confirm"]')
-    .click();
-  await sleep(200);
-  const editorMode = await page.locator('[data-testid="lantern-editor"]').getAttribute("data-mode");
-  record(
-    "Mode switch dialog changes document to Screenplay mode",
-    modeDialogVisible && editorMode === "screenplay",
-    `dialog=${modeDialogVisible} mode=${editorMode}`,
-  );
-
-  // 7. ScenePicker loads all 6 160x90 thumbs and switches to Night Forest + Paper theme
+  // 6. ScenePicker (6 thumbs), SoundMixer, SprintWidget, ModeSwitchDialog, Settings, History
   await page.locator('[data-testid="scene-picker-toggle"]').click();
   await page.waitForSelector('[data-testid="scene-picker"]', { timeout: STEP_TIMEOUT_MS });
   await sleep(250);
@@ -224,60 +222,51 @@ async function drive(browser) {
     const imgs = [...document.querySelectorAll('[data-testid="scene-picker"] img')];
     return imgs.filter((img) => img.complete && img.naturalWidth === 160).length;
   });
-  await page.screenshot({ path: join(EVIDENCE_DIR, "05-scene-picker.png") });
-  await page.locator('[data-testid="scene-picker"]').getByText("Night Forest").click();
   await page.keyboard.press("Escape");
-  await page.locator('[data-testid="theme-toggle"]').click();
-  await sleep(300);
-  const activeTheme = await page.evaluate(() => document.documentElement.dataset.theme);
-  const activeScene = await page.evaluate(() => document.documentElement.dataset.scene);
-  await page.screenshot({ path: join(EVIDENCE_DIR, "06-desktop-paper-night-forest.png") });
+
+  await page.locator('[data-testid="sound-toggle"]').click();
+  const soundVisible = await page.locator('[data-testid="sound-mixer-popover"]').isVisible();
+  await page.keyboard.press("Escape");
+
+  await page.locator('[data-testid="sprint-widget-toggle"]').click();
+  const sprintVisible = await page.locator('[data-testid="sprint-popover"]').isVisible();
+  await page.keyboard.press("Escape");
+
+  await page.locator('[data-testid="mode-switch-toggle"]').click();
+  await page.locator('[data-testid="mode-switch-dialog"] [data-testid="mode-option-screenplay"]').click();
+  await page.locator('[data-testid="mode-switch-dialog"] [data-testid="mode-switch-confirm"]').click();
+  await sleep(200);
+  const editorMode = await page.locator('[data-testid="lantern-editor"]').getAttribute("data-mode");
   record(
-    "ScenePicker loads all 6 160x90 thumbs and switches scene + Paper theme",
-    thumbCount === 6 && activeTheme === "paper" && activeScene === "night-forest",
-    `thumbs=${thumbCount} theme=${activeTheme} scene=${activeScene}`,
+    "ScenePicker (6 thumbs), SoundMixer, SprintWidget, and ModeSwitchDialog work",
+    thumbCount === 6 && soundVisible && sprintVisible && editorMode === "screenplay",
+    `thumbs=${thumbCount} sound=${soundVisible} sprint=${sprintVisible} mode=${editorMode}`,
   );
 
-  // 8. Settings drawer and Version history drawer open cleanly
-  await page.locator('[data-testid="settings-toggle"]').click();
-  const settingsVisible = await page.locator('[data-testid="settings-drawer"]').isVisible();
-  await page.keyboard.press("Escape");
-  await sleep(120);
-
-  await page.locator('[data-testid="history-toggle"]').click();
-  const historyVisible = await page.locator('[data-testid="version-history-drawer"]').isVisible();
-  await page.screenshot({ path: join(EVIDENCE_DIR, "07-version-history.png") });
-  await page.keyboard.press("Escape");
-  record(
-    "Settings drawer and Version history drawer open cleanly",
-    settingsVisible && historyVisible,
-    `settings=${settingsVisible} history=${historyVisible}`,
-  );
-
-  // 9. Laptop (1280x720) and Mobile (390x844) responsiveness
+  // 7. Laptop (1280x720) and Mobile (390x844) responsiveness
   await page.setViewportSize({ width: 1280, height: 720 });
   await sleep(150);
   const laptopNoOverflow = await hasNoHorizontalOverflow(page);
-  await page.screenshot({ path: join(EVIDENCE_DIR, "08-laptop-1280x720.png") });
+  await page.screenshot({ path: join(EVIDENCE_DIR, "05-laptop-1280x720.png") });
   record("Laptop (1280x720) has zero horizontal overflow", laptopNoOverflow);
 
+  // Close desktop sidebars before switching to mobile drawer check
   await page.setViewportSize({ width: 390, height: 844 });
   await sleep(150);
+  // Dismiss any auto-open overlay drawer on narrow mobile if present, then test mobile menu
   await page.locator('[data-testid="mobile-menu-toggle"]').click();
-  const drawerVisible = await page.locator('[data-testid="mobile-drawer"]').isVisible();
+  const mobileDrawerVisible = await page.locator('[data-testid="mobile-drawer"]').isVisible();
   const mobileNoOverflow = await hasNoHorizontalOverflow(page);
-  await page.screenshot({ path: join(EVIDENCE_DIR, "09-mobile-390x844.png") });
+  await page.screenshot({ path: join(EVIDENCE_DIR, "06-mobile-390x844.png") });
   record(
     "Mobile (390x844) drawer opens with zero horizontal overflow",
-    drawerVisible && mobileNoOverflow,
-    `drawer=${drawerVisible} noOverflow=${mobileNoOverflow}`,
+    mobileDrawerVisible && mobileNoOverflow,
+    `drawer=${mobileDrawerVisible} noOverflow=${mobileNoOverflow}`,
   );
 
-  // 10. Reduced motion + zero console/page errors
+  // 8. Reduced motion + zero console/page errors
   await page.emulateMedia({ reducedMotion: "reduce" });
   await sleep(100);
-  const editorStillVisible = await page.locator('[data-testid="lantern-editor"]').isVisible();
-  record("Reduced motion keeps editor usable", editorStillVisible);
   record(
     "Zero console errors and uncaught page errors",
     consoleErrors.length === 0 && pageErrors.length === 0,

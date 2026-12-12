@@ -11,6 +11,7 @@ import "@fontsource-variable/pixelify-sans";
 import "@/styles/tokens.css";
 import "@/styles/app.css";
 import "@/styles/scenes.css";
+import "@/styles/studio.css";
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

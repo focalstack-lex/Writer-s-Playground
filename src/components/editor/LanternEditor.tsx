@@ -18,6 +18,7 @@ import type { WritingMode } from "@/types/lantern";
 import { countWords, extractPlainText } from "@/lib/wordCount";
 import { EditorToolbar } from "@/components/editor/EditorToolbar";
 import { EditorBubbleMenu } from "@/components/editor/EditorBubbleMenu";
+import { FindReplaceBar } from "@/components/editor/FindReplaceBar";
 import { ScreenplayExtension } from "@/components/editor/extensions/screenplay";
 
 export interface LanternEditorSavePayload {
@@ -26,10 +27,21 @@ export interface LanternEditorSavePayload {
   wordCount: number;
 }
 
+export interface BookHeaderProps {
+  breadcrumb?: string;
+  chapterNumber?: number | null;
+  title: string;
+  onTitleChange: (title: string) => void;
+}
+
 export interface LanternEditorProps {
   docId: string;
   mode: WritingMode;
   initialContent: JSONContent;
+  toolbarVisible?: boolean;
+  findOpen?: boolean;
+  onCloseFind?: () => void;
+  bookHeader?: BookHeaderProps;
   onSave: (payload: LanternEditorSavePayload) => void | Promise<void>;
   onSaveStatusChange?: (status: "saved" | "saving") => void;
   onWordCountChange?: (wordCount: number) => void;
@@ -57,6 +69,10 @@ export function LanternEditor({
   docId,
   mode,
   initialContent,
+  toolbarVisible = false,
+  findOpen = false,
+  onCloseFind,
+  bookHeader,
   onSave,
   onSaveStatusChange,
   onWordCountChange,
@@ -305,8 +321,40 @@ export function LanternEditor({
       data-testid="lantern-editor"
       data-mode={mode}
     >
-      <EditorToolbar editor={editor} />
-      <EditorBubbleMenu editor={editor} />
+      <div className="lantern-editor-toolbar-slot">
+        {toolbarVisible && <EditorToolbar editor={editor} />}
+      </div>
+      <div className="lantern-editor-find-slot">
+        {findOpen && onCloseFind && (
+          <FindReplaceBar open={findOpen} editor={editor} onClose={onCloseFind} />
+        )}
+      </div>
+      <div className="lantern-editor-bubble-slot">
+        <EditorBubbleMenu editor={editor} />
+      </div>
+      {bookHeader && (
+        <div className="lantern-book-header" data-testid="book-header">
+          {bookHeader.breadcrumb && (
+            <p className="lantern-book-breadcrumb">{bookHeader.breadcrumb}</p>
+          )}
+          {bookHeader.chapterNumber !== null && bookHeader.chapterNumber !== undefined && (
+            <p className="lantern-book-chapter-num" aria-hidden="true">
+              {bookHeader.chapterNumber}
+            </p>
+          )}
+          <label className="sr-only" htmlFor="lantern-book-chapter-title">
+            Chapter title
+          </label>
+          <input
+            id="lantern-book-chapter-title"
+            type="text"
+            value={bookHeader.title}
+            onChange={(event) => bookHeader.onTitleChange(event.target.value)}
+            placeholder="Untitled"
+            className="lantern-book-chapter-title w-full border-0 bg-transparent text-center outline-none"
+          />
+        </div>
+      )}
       <div className="lantern-editor-canvas" data-testid="editor-content">
         <EditorContent editor={editor} />
       </div>

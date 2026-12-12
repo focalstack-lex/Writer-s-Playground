@@ -4,6 +4,7 @@
 import Dexie, { type EntityTable } from "dexie";
 import {
   DEFAULT_SETTINGS,
+  type DailyLog,
   type Doc,
   type Project,
   type Settings,
@@ -16,6 +17,7 @@ export class LanternDatabase extends Dexie {
   projects!: EntityTable<Project, "id">;
   snapshots!: EntityTable<Snapshot, "id">;
   settings!: EntityTable<SettingsRow, "key">;
+  dailyLogs!: EntityTable<DailyLog, "dateKey">;
 
   constructor(name = "lantern-db") {
     super(name);
@@ -24,6 +26,13 @@ export class LanternDatabase extends Dexie {
       projects: "id, updatedAt, deletedAt",
       snapshots: "id, docId, createdAt, [docId+createdAt]",
       settings: "key",
+    });
+    this.version(2).stores({
+      docs: "id, updatedAt, mode, projectId, deletedAt, [projectId+order]",
+      projects: "id, updatedAt, deletedAt",
+      snapshots: "id, docId, createdAt, [docId+createdAt]",
+      settings: "key",
+      dailyLogs: "dateKey, updatedAt",
     });
   }
 }
@@ -49,6 +58,14 @@ export async function loadSettings(database: LanternDatabase = db): Promise<Sett
     sprint: {
       ...DEFAULT_SETTINGS.sprint,
       ...row.value.sprint,
+    },
+    goals: {
+      ...DEFAULT_SETTINGS.goals,
+      ...row.value.goals,
+    },
+    studio: {
+      ...DEFAULT_SETTINGS.studio,
+      ...row.value.studio,
     },
   };
 }

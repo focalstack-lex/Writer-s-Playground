@@ -37,6 +37,20 @@ export type SnapshotReason =
   | "before-backup-restore"
   | "editor-close";
 
+export type BinderSection = "front" | "body" | "back";
+
+export type SessionMood = "calm" | "focused" | "inspired";
+
+export interface DailyLog {
+  dateKey: string;
+  wordsAdded: number;
+  wordsRemoved: number;
+  netWords: number;
+  note: string;
+  mood: SessionMood | null;
+  updatedAt: number;
+}
+
 export interface Doc {
   id: string;
   title: string;
@@ -45,6 +59,7 @@ export interface Doc {
   plainText: string;
   wordCount: number;
   projectId: string | null;
+  section?: BinderSection;
   order: number;
   revision: number;
   deletedAt: number | null;
@@ -96,6 +111,16 @@ export interface Settings {
   sprint: {
     durationMinutes: number;
     goalWords: number | null;
+  };
+  goals: {
+    manuscriptTargetWords: number;
+    manuscriptTargetDate: string | null;
+    dailyTargetWords: number;
+  };
+  studio: {
+    leftSidebarOpen: boolean;
+    rightSidebarOpen: boolean;
+    toolbarVisible: boolean;
   };
 }
 
@@ -157,6 +182,16 @@ export const DEFAULT_SETTINGS: Settings = {
   sprint: {
     durationMinutes: 25,
     goalWords: null,
+  },
+  goals: {
+    manuscriptTargetWords: 50000,
+    manuscriptTargetDate: null,
+    dailyTargetWords: 1000,
+  },
+  studio: {
+    leftSidebarOpen: true,
+    rightSidebarOpen: true,
+    toolbarVisible: false,
   },
 };
 

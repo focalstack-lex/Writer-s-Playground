@@ -90,6 +90,8 @@ function sanitizeSettings(raw: Record<string, unknown>): Settings {
   const rawBackup = isObj(raw.backup) ? raw.backup : {};
   const rawSound = isObj(raw.sound) ? raw.sound : {};
   const rawSprint = isObj(raw.sprint) ? raw.sprint : {};
+  const rawGoals = isObj(raw.goals) ? raw.goals : {};
+  const rawStudio = isObj(raw.studio) ? raw.studio : {};
 
   return {
     sceneId: pickEnum(raw.sceneId, VALID_SCENES, base.sceneId),
@@ -140,6 +142,32 @@ function sanitizeSettings(raw: Record<string, unknown>): Settings {
         rawSprint.goalWords === null || isNum(rawSprint.goalWords)
           ? rawSprint.goalWords
           : base.sprint.goalWords,
+    },
+    goals: {
+      manuscriptTargetWords: isNum(rawGoals.manuscriptTargetWords)
+        ? rawGoals.manuscriptTargetWords
+        : base.goals.manuscriptTargetWords,
+      manuscriptTargetDate:
+        typeof rawGoals.manuscriptTargetDate === "string" || rawGoals.manuscriptTargetDate === null
+          ? rawGoals.manuscriptTargetDate
+          : base.goals.manuscriptTargetDate,
+      dailyTargetWords: isNum(rawGoals.dailyTargetWords)
+        ? rawGoals.dailyTargetWords
+        : base.goals.dailyTargetWords,
+    },
+    studio: {
+      leftSidebarOpen:
+        typeof rawStudio.leftSidebarOpen === "boolean"
+          ? rawStudio.leftSidebarOpen
+          : base.studio.leftSidebarOpen,
+      rightSidebarOpen:
+        typeof rawStudio.rightSidebarOpen === "boolean"
+          ? rawStudio.rightSidebarOpen
+          : base.studio.rightSidebarOpen,
+      toolbarVisible:
+        typeof rawStudio.toolbarVisible === "boolean"
+          ? rawStudio.toolbarVisible
+          : base.studio.toolbarVisible,
     },
   };
 }

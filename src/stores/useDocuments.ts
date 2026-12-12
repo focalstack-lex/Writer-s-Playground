@@ -10,6 +10,7 @@ import { saveSnapshot } from "@/lib/snapshots";
 import { getBlankDocumentContent, getModeTemplate } from "@/lib/templates";
 import {
   CURRENT_SCHEMA_VERSION,
+  type BinderSection,
   type Doc,
   type Snapshot,
   type SnapshotReason,
@@ -25,6 +26,7 @@ export interface CreateDocOptions {
   plainText?: string;
   wordCount?: number;
   projectId?: string | null;
+  section?: BinderSection;
 }
 
 export interface SaveDocContentPayload {
@@ -49,6 +51,7 @@ export interface DocumentsState {
   setActiveDoc: (id: string | null) => void;
   saveDocContent: (id: string, payload: SaveDocContentPayload) => Promise<Doc | null>;
   renameDoc: (id: string, title: string) => Promise<void>;
+  reorderDoc: (id: string, direction: "up" | "down") => Promise<void>;
   changeDocMode: (id: string, mode: WritingMode) => Promise<void>;
   softDeleteDoc: (id: string) => Promise<void>;
   restoreDoc: (id: string) => Promise<void>;
@@ -127,6 +130,9 @@ export const useDocuments = create<DocumentsState>((set, get) => ({
     }
 
     const plainText = options?.plainText ?? extractPlainText(contentJSON);
+    const section: BinderSection = options?.section ?? "body";
+    const sectionDocs = get().docs.filter((doc) => (doc.section ?? "body") === section);
+    const maxOrder = sectionDocs.reduce((acc, doc) => Math.max(acc, doc.order), -1);
     const newDoc: Doc = {
       id: crypto.randomUUID(),
       title,
@@ -135,7 +141,8 @@ export const useDocuments = create<DocumentsState>((set, get) => ({
       plainText,
       wordCount: options?.wordCount ?? countWords(plainText),
       projectId: options?.projectId ?? null,
-      order: 0,
+      section,
+      order: maxOrder + 1,
       revision: 1,
       deletedAt: null,
       schemaVersion: CURRENT_SCHEMA_VERSION,
@@ -195,6 +202,38 @@ export const useDocuments = create<DocumentsState>((set, get) => ({
     await db.docs.put(updated);
     set((state) => ({
       docs: sortUpdatedDesc(state.docs.map((item) => (item.id === id ? updated : item))),
+    }));
+  },
+
+  async reorderDoc(id, direction) {
+    const docs = get().docs;
+    const target = docs.find((item) => item.id === id);
+    if (!target) return;
+    const targetSection: BinderSection = target.section ?? "body";
+    const group = docs
+      .filter((item) => (item.section ?? "body") === targetSection)
+      .sort((a, b) => a.order - b.order || a.createdAt - b.createdAt);
+    const index = group.findIndex((item) => item.id === id);
+    const swapIndex = direction === "up" ? index - 1 : index + 1;
+    if (index < 0 || swapIndex < 0 || swapIndex >= group.length) return;
+
+    const reordered = [...group];
+    const [moved] = reordered.splice(index, 1);
+    if (!moved) return;
+    reordered.splice(swapIndex, 0, moved);
+
+    const now = Date.now();
+    const updatedMap = new Map<string, Doc>();
+    reordered.forEach((doc, idx) => {
+      if (doc.order !== idx) {
+        updatedMap.set(doc.id, { ...doc, order: idx, revision: doc.revision + 1, updatedAt: now });
+      }
+    });
+    if (updatedMap.size === 0) return;
+
+    await db.docs.bulkPut([...updatedMap.values()]);
+    set((state) => ({
+      docs: state.docs.map((item) => updatedMap.get(item.id) ?? item),
     }));
   },
 

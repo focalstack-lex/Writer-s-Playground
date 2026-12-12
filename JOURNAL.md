@@ -73,3 +73,21 @@ Verification:
 - `npm test`: PASS (8 files, 82/82 tests)
 - `npm run build`: PASS (2.72s, zero chunk size warnings)
 - `npm run verify:ui`: PASS (15/15 checks across desktop 1440x900, laptop 1280x720, mobile 390x844, live `--momentum` rise, SoundMixerPopover, SprintWidget, ModeSwitchDialog -> Screenplay, ScenePicker with 6 160x90 thumbs, Night/Paper, Settings/VersionHistory, reload persistence, reduced motion, zero console/page errors; evidence in `reports/ui-verification/2026-12-12T12-59-44`).
+
+## [2026-12-12] Wave 3 Studio Mode upgrade complete
+
+Implemented the Reedsy Studio-inspired 3-pane Studio layout over Lantern's Living Pixel Scene via 3 parallel agents (`Studio Binder & Rails`, `Goals & Insights`, `Book Editor & Bubble`):
+
+- Schema & contracts: bumped Dexie to v2 adding `dailyLogs` (`DailyLog` store), added `section?: BinderSection` (`front` | `body` | `back`) on `Doc`, added `goals` and `studio` preferences to `Settings`, and expanded `src/components/ui/icons.ts`.
+- Left Manuscript Binder & Icon Rails: `ManuscriptBinder.tsx` (collapsible Front/Body/Back matter sections, chapter numbering, Add button, search filter, up/down reorder persisted in `useDocuments.reorderDoc`, total word count footer), `LeftIconRail.tsx`, `RightIconRail.tsx`, and `StudioTopBar.tsx` with `< 1024px` mobile drawer guard so sidebars default open on desktop and stay cleanly tucked on mobile/tablet.
+- Right Goals & Insights Panel: `useGoals.ts` (Dexie-backed daily `+added / -removed` tracking, 5-day calm bar strip, persistent Session Check-in note + clean vector mood toggles `Calm`/`Focused`/`Inspired`, zero emojis/red guilt cues) and `GoalsInsightsPanel.tsx` with live Manuscript Goal and Daily Goal circular SVG progress rings and inline goal editing.
+- Book Editor, 2-row Bubble Menu & Find/Replace: upgraded `EditorBubbleMenu.tsx` to a 2-row dark floating selection popup with downward caret, added `FindReplaceBar.tsx` (`Ctrl+F` / right rail trigger, literal case-insensitive match stepping + atomic Replace All), made `EditorToolbar` hidden by default with a 1-click toggle, added book-style centered chapter header and Fiction first-line paragraph indents in `src/styles/studio.css`, and added 1-click Focus Mode collapsing both sidebars to reveal the pixel scene.
+- Empirical bug caught by `verify:ui` and resolved: TipTap's `<BubbleMenu>` uses Tippy to move its DOM node into `document.body`, so conditionally mounting `<EditorToolbar>` as a sibling before it caused `NotFoundError: insertBefore`. Fixed by isolating `EditorToolbar`, `FindReplaceBar`, and `EditorBubbleMenu` inside dedicated slot containers in `LanternEditor.tsx`. Also removed the double inner focus border in `src/styles/editor.css` caught via screenshot inspection.
+
+Verification:
+- `npm run map:code:check`: PASS (`128ba586f740`)
+- `npm run typecheck`: PASS
+- `npm run lint`: PASS (all `lantern/*` invariants clean)
+- `npm test`: PASS (9 files, 88/88 tests)
+- `npm run build`: PASS (2.58s)
+- `npm run verify:ui`: PASS (10/10 Studio Mode checks across desktop 1440x900, laptop 1280x720, mobile 390x844, Night + Paper Studio, Focus Mode, 2-row Bubble Menu, Toolbar toggle, Find & Replace, Binder chapter add + reload persistence, Goals Check-in, ScenePicker/Sound/Sprint/Screenplay, zero console/page errors; screenshots inspected in `reports/ui-verification/2026-12-12T13-27-48`).

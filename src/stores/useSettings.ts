@@ -127,6 +127,25 @@ function normalizeSettings(input: Settings): Settings {
       ),
       goalWords: normalizeGoalWords(input.sprint?.goalWords ?? null),
     },
+    goals: {
+      manuscriptTargetWords: Math.max(
+        100,
+        Math.round(input.goals?.manuscriptTargetWords ?? DEFAULT_SETTINGS.goals.manuscriptTargetWords),
+      ),
+      manuscriptTargetDate: input.goals?.manuscriptTargetDate ?? DEFAULT_SETTINGS.goals.manuscriptTargetDate,
+      dailyTargetWords: Math.max(
+        50,
+        Math.round(input.goals?.dailyTargetWords ?? DEFAULT_SETTINGS.goals.dailyTargetWords),
+      ),
+    },
+    studio: {
+      leftSidebarOpen:
+        input.studio?.leftSidebarOpen ?? DEFAULT_SETTINGS.studio.leftSidebarOpen,
+      rightSidebarOpen:
+        input.studio?.rightSidebarOpen ?? DEFAULT_SETTINGS.studio.rightSidebarOpen,
+      toolbarVisible:
+        input.studio?.toolbarVisible ?? DEFAULT_SETTINGS.studio.toolbarVisible,
+    },
   };
 }
 
@@ -165,6 +184,8 @@ export interface SettingsStoreState {
   setSceneId: (sceneId: SceneId) => Promise<void>;
   updateSound: (patch: Partial<Settings["sound"]>) => Promise<void>;
   updateSprint: (patch: Partial<Settings["sprint"]>) => Promise<void>;
+  updateGoals: (patch: Partial<Settings["goals"]>) => Promise<void>;
+  updateStudio: (patch: Partial<Settings["studio"]>) => Promise<void>;
   recordWriteDay: (dateIso?: string) => Promise<void>;
   markBackupCompleted: (timestamp?: number) => Promise<void>;
   dismissBackupReminder: (timestamp?: number) => Promise<void>;
@@ -206,8 +227,20 @@ export const useSettings = create<SettingsStoreState>((set, get) => {
         backup: patch.backup ? { ...current.backup, ...patch.backup } : current.backup,
         sound: patch.sound ? { ...current.sound, ...patch.sound } : current.sound,
         sprint: patch.sprint ? { ...current.sprint, ...patch.sprint } : current.sprint,
+        goals: patch.goals ? { ...current.goals, ...patch.goals } : current.goals,
+        studio: patch.studio ? { ...current.studio, ...patch.studio } : current.studio,
       };
       await commit(merged);
+    },
+
+    updateGoals: async (patch) => {
+      const current = get().settings;
+      await commit({ ...current, goals: { ...current.goals, ...patch } });
+    },
+
+    updateStudio: async (patch) => {
+      const current = get().settings;
+      await commit({ ...current, studio: { ...current.studio, ...patch } });
     },
 
     setThemeMode: async (themeMode) => {
