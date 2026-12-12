@@ -141,3 +141,21 @@ Verification:
 Empirical root cause: in Chromium 121+, declaring standard `scrollbar-width: thin` disables `::-webkit-scrollbar` and falls back to native Windows arrow scrollbars. Scoped `scrollbar-width` inside `@supports (-moz-appearance: none)` in `src/styles/app.css` so Chrome/Edge render auto-hiding 5px transparent-track WebKit pill scrollbars and scrollbar-free Studio sidebars.
 
 Verification: `npm run map:code` (`e231c5b9dc9f`), `npm run build` (3.09s), and `npm run verify:ui` (10/10 PASS, 0 console/page errors; evidence in `reports/ui-verification/2026-12-12T13-59-53`).
+
+## [2026-12-12] Real open-source recorded keyboard SFX and scene ambience loops
+
+Replaced procedural oscillator audio with real recorded open-source audio packs under `public/sounds/` and documented full provenance in `docs/licenses/audio.md`:
+
+- Typing packs (`public/sounds/typing/`):
+  - `mechanical`: Everglide Oreo sprite sheet (`oreo.ogg` + `config.json`, MIT via `hainguyents13/mechvibes`) with per-key millisecond slicing.
+  - `soft-laptop`: recorded soft/medium/firm letter, space, and return keys (CC0-1.0 via `wyzowl/sfx-kit`).
+  - `typewriter`: recorded manual typewriter keystrokes, backspace, carriage return, and bell ding (Apache-2.0 via `orhun/daktilo`).
+  - `quill`: recorded pen nib ticks and paper touch (CC0-1.0 via `wyzowl/sfx-kit`).
+  - `pencil`: recorded pencil ticks, eraser, and paper slide (CC0-1.0 via `wyzowl/sfx-kit`).
+- Environment ambience loops (`public/sounds/ambience/`, lazy-loaded per scene with 1.5s crossfades):
+  - `ember-cabin` (`fire.mp3`, MIT via `hainguyents13/mechvibes`), `rainy-cafe` (`rain-on-window.mp3`, MIT via `remvze/moodist`), `night-forest` (`cricket.mp3`, MIT via `hainguyents13/mechvibes`), `lamplight-field` (`wind-in-trees.mp3`, MIT via `remvze/moodist`), `neon-desk` (`traffic.mp3`, MIT via `remvze/moodist`), `fuji-window` (`howling-wind.mp3`, MIT via `remvze/moodist`).
+- Upgraded `src/lib/sound.ts` to decode and play real `AudioBuffer` samples with subtle `playbackRate` jitter, lazy per-pack/per-scene caching, and smooth 1.5s crossfades, with updated unit tests in `src/lib/__tests__/sound.test.ts`.
+
+Verification:
+- `npm run map:code:check`: PASS (`82432672e812`)
+- `npm run typecheck`, `npm run lint`, `npm test` (10 files, 87/87), `npm run build` (2.83s), `npm run verify:ui` (10/10, 0 console/page errors): PASS.

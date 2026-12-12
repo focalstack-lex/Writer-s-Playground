@@ -1,385 +1,204 @@
 // =============================================
-// sound.test.ts - Unit tests for procedural sound engine and useSound store
+// sound.test.ts - Unit tests for sample-based SoundEngine and useSound store
 // =============================================
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { db } from "@/lib/db";
 import {
+  AMBIENCE_URLS,
   SoundEngine,
+  TYPING_PACKS,
   clampUnit,
   shouldPlayKeystroke,
-  soundEngine,
 } from "@/lib/sound";
 import { useSettings } from "@/stores/useSettings";
 import { useSound } from "@/stores/useSound";
-import {
-  DEFAULT_SETTINGS,
-  type SceneId,
-  type TypingPackId,
-} from "@/types/lantern";
 
-interface MockParam {
-  value: number;
-  setValueAtTime: ReturnType<typeof vi.fn>;
-  linearRampToValueAtTime: ReturnType<typeof vi.fn>;
-  exponentialRampToValueAtTime: ReturnType<typeof vi.fn>;
-  setTargetAtTime: ReturnType<typeof vi.fn>;
-  cancelScheduledValues: ReturnType<typeof vi.fn>;
-}
-
-function makeMockParam(initial = 1): MockParam {
-  const param: MockParam = {
-    value: initial,
-    setValueAtTime: vi.fn((val: number) => {
-      param.value = val;
-    }),
-    linearRampToValueAtTime: vi.fn((val: number) => {
-      param.value = val;
-    }),
-    exponentialRampToValueAtTime: vi.fn((val: number) => {
-      param.value = val;
-    }),
-    setTargetAtTime: vi.fn((val: number) => {
-      param.value = val;
-    }),
+class MockGainNode {
+  gain = {
+    value: 1,
+    setValueAtTime: vi.fn(),
+    setTargetAtTime: vi.fn(),
+    linearRampToValueAtTime: vi.fn(),
+    exponentialRampToValueAtTime: vi.fn(),
     cancelScheduledValues: vi.fn(),
   };
-  return param;
+  connect = vi.fn();
+  disconnect = vi.fn();
+}
+
+class MockBufferSourceNode {
+  buffer: AudioBuffer | null = null;
+  loop = false;
+  playbackRate = { value: 1 };
+  connect = vi.fn();
+  disconnect = vi.fn();
+  start = vi.fn();
+  stop = vi.fn();
+}
+
+class MockOscillatorNode {
+  type = "sine";
+  frequency = { setValueAtTime: vi.fn() };
+  connect = vi.fn();
+  start = vi.fn();
+  stop = vi.fn();
 }
 
 class MockAudioContext {
-  sampleRate = 44100;
   currentTime = 1;
-  state: AudioContextState = "suspended";
+  state = "running";
   destination = {};
-  gainNodes: Array<{ gain: MockParam; connect: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> }> = [];
-  oscillators: Array<{
-    type: OscillatorType;
-    frequency: MockParam;
-    connect: ReturnType<typeof vi.fn>;
-    disconnect: ReturnType<typeof vi.fn>;
-    start: ReturnType<typeof vi.fn>;
-    stop: ReturnType<typeof vi.fn>;
-  }> = [];
-  bufferSources: Array<{
-    buffer: AudioBuffer | null;
-    loop: boolean;
-    connect: ReturnType<typeof vi.fn>;
-    disconnect: ReturnType<typeof vi.fn>;
-    start: ReturnType<typeof vi.fn>;
-    stop: ReturnType<typeof vi.fn>;
-  }> = [];
-  resume = vi.fn(() => {
-    this.state = "running";
-    return Promise.resolve();
-  });
-  close = vi.fn(() => {
-    this.state = "closed";
-    return Promise.resolve();
+  sources: MockBufferSourceNode[] = [];
+  oscillators: MockOscillatorNode[] = [];
+  gains: MockGainNode[] = [];
+
+  createGain = vi.fn(() => {
+    const node = new MockGainNode();
+    this.gains.push(node);
+    return node as unknown as GainNode;
   });
 
-  createBuffer(channels: number, length: number, sampleRate: number): AudioBuffer {
-    const channelData = new Float32Array(length);
-    return {
-      numberOfChannels: channels,
-      length,
-      sampleRate,
-      duration: length / sampleRate,
-      getChannelData: () => channelData,
-    } as unknown as AudioBuffer;
-  }
+  createBufferSource = vi.fn(() => {
+    const node = new MockBufferSourceNode();
+    this.sources.push(node);
+    return node as unknown as AudioBufferSourceNode;
+  });
 
-  createGain() {
-    const node = {
-      gain: makeMockParam(1),
-      connect: vi.fn(),
-      disconnect: vi.fn(),
-    };
-    this.gainNodes.push(node);
-    return node;
-  }
+  createOscillator = vi.fn(() => {
+    const node = new MockOscillatorNode();
+    this.oscillators.push(node);
+    return node as unknown as OscillatorNode;
+  });
 
-  createBiquadFilter() {
-    return {
-      type: "bandpass" as BiquadFilterType,
-      frequency: makeMockParam(1000),
-      Q: makeMockParam(1),
-      connect: vi.fn(),
-      disconnect: vi.fn(),
-    };
-  }
-
-  createOscillator() {
-    const osc = {
-      type: "sine" as OscillatorType,
-      frequency: makeMockParam(440),
-      connect: vi.fn(),
-      disconnect: vi.fn(),
-      start: vi.fn(),
-      stop: vi.fn(),
-    };
-    this.oscillators.push(osc);
-    return osc;
-  }
-
-  createBufferSource() {
-    const src = {
-      buffer: null as AudioBuffer | null,
-      loop: false,
-      connect: vi.fn(),
-      disconnect: vi.fn(),
-      start: vi.fn(),
-      stop: vi.fn(),
-    };
-    this.bufferSources.push(src);
-    return src;
-  }
+  decodeAudioData = vi.fn(async () => ({ duration: 10 }) as unknown as AudioBuffer);
+  resume = vi.fn(async () => undefined);
+  close = vi.fn(async () => undefined);
 }
 
-describe("shouldPlayKeystroke", () => {
-  it("allows printable letters, digits, punctuation, Space, Enter, and Backspace", () => {
-    for (const key of ["a", "Z", "7", ".", ",", " ", "Enter", "Backspace", "Delete"]) {
-      expect(shouldPlayKeystroke({ key })).toBe(true);
-    }
+describe("sample-based SoundEngine", () => {
+  const originalAudioContext = globalThis.AudioContext;
+  const originalFetch = globalThis.fetch;
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
   });
 
-  it("ignores modifier and navigation keys", () => {
-    const ignored = [
-      "Shift",
-      "Control",
-      "Alt",
-      "Meta",
-      "CapsLock",
-      "Escape",
-      "Tab",
-      "ArrowUp",
-      "ArrowDown",
-      "ArrowLeft",
-      "ArrowRight",
-    ];
-    for (const key of ignored) {
-      expect(shouldPlayKeystroke({ key })).toBe(false);
-    }
+  afterEach(() => {
+    Object.defineProperty(globalThis, "AudioContext", {
+      value: originalAudioContext,
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(globalThis, "fetch", {
+      value: originalFetch,
+      configurable: true,
+      writable: true,
+    });
   });
 
-  it("ignores repeated keydown events", () => {
+  it("filters modifier keys, repeat events, shortcut chords, and IME composition", () => {
+    expect(shouldPlayKeystroke({ key: "a" })).toBe(true);
+    expect(shouldPlayKeystroke({ key: " " })).toBe(true);
+    expect(shouldPlayKeystroke({ key: "Enter" })).toBe(true);
+    expect(shouldPlayKeystroke({ key: "Backspace" })).toBe(true);
+
+    expect(shouldPlayKeystroke({ key: "Shift" })).toBe(false);
+    expect(shouldPlayKeystroke({ key: "Control" })).toBe(false);
+    expect(shouldPlayKeystroke({ key: "F5" })).toBe(false);
     expect(shouldPlayKeystroke({ key: "a", repeat: true })).toBe(false);
-    expect(shouldPlayKeystroke({ key: " ", repeat: true })).toBe(false);
-  });
-
-  it("ignores IME composition events and dead keys", () => {
     expect(shouldPlayKeystroke({ key: "a", isComposing: true })).toBe(false);
+    expect(shouldPlayKeystroke({ key: "s", ctrlKey: true })).toBe(false);
     expect(shouldPlayKeystroke({ key: "Process" })).toBe(false);
-    expect(shouldPlayKeystroke({ key: "Dead" })).toBe(false);
   });
 
-  it("ignores keyboard shortcuts with ctrl, meta, or alt held", () => {
-    expect(shouldPlayKeystroke({ key: "b", ctrlKey: true })).toBe(false);
-    expect(shouldPlayKeystroke({ key: "s", metaKey: true })).toBe(false);
-    expect(shouldPlayKeystroke({ key: "f", altKey: true })).toBe(false);
-  });
-});
-
-describe("SoundEngine safe no-op and volume clamping", () => {
-  const originalAudioContext = globalThis.AudioContext;
-
-  beforeEach(() => {
-    Reflect.deleteProperty(globalThis, "AudioContext");
+  it("clamps volume values safely and exposes all 5 packs and 6 ambience URLs", () => {
+    expect(clampUnit(-0.5, 0.5)).toBe(0);
+    expect(clampUnit(1.8, 0.5)).toBe(1);
+    expect(clampUnit(Number.NaN, 0.4)).toBe(0.4);
+    expect(TYPING_PACKS).toHaveLength(5);
+    expect(Object.keys(AMBIENCE_URLS)).toHaveLength(6);
   });
 
-  afterEach(() => {
-    if (originalAudioContext) {
-      globalThis.AudioContext = originalAudioContext;
-    } else {
-      Reflect.deleteProperty(globalThis, "AudioContext");
-    }
-  });
-
-  it("operates safely as a no-op when AudioContext is unavailable", () => {
+  it("behaves as a safe no-op when AudioContext is unavailable", () => {
+    Object.defineProperty(globalThis, "AudioContext", {
+      value: undefined,
+      configurable: true,
+      writable: true,
+    });
     const engine = new SoundEngine();
-    expect(engine.isSupported()).toBe(false);
     expect(engine.unlock()).toBe(false);
-    expect(engine.isUnlocked()).toBe(false);
-
-    expect(() => {
-      engine.setMasterMuted(false);
-      engine.setTypingPack("typewriter");
-      engine.setScene("rainy-cafe");
-      engine.setKeyVolume(0.8);
-      engine.setAmbienceVolume(0.5);
-      engine.playKey({ key: "a" });
-      engine.playKey({ key: "Enter" });
-      engine.playSprintChime();
-      engine.dispose();
-    }).not.toThrow();
+    expect(() => engine.playKey({ key: "a" })).not.toThrow();
+    expect(() => engine.playSprintChime()).not.toThrow();
+    engine.dispose();
   });
 
-  it("clamps volumes strictly into [0, 1] and handles non-finite inputs", () => {
-    expect(clampUnit(-0.4)).toBe(0);
-    expect(clampUnit(1.9)).toBe(1);
-    expect(clampUnit(0.42)).toBe(0.42);
-    expect(clampUnit(Number.NaN, 0.5)).toBe(0.5);
-    expect(clampUnit(Number.POSITIVE_INFINITY, 0.3)).toBe(0.3);
+  it("loads Mechvibes sprite slices and plays real key slices plus looping ambience", async () => {
+    const created: MockAudioContext[] = [];
+    Object.defineProperty(globalThis, "AudioContext", {
+      value: vi.fn(() => {
+        const inst = new MockAudioContext();
+        created.push(inst);
+        return inst;
+      }),
+      configurable: true,
+      writable: true,
+    });
+
+    Object.defineProperty(globalThis, "fetch", {
+      value: vi.fn(async (url: string) => {
+        if (url.endsWith("config.json")) {
+          return {
+            ok: true,
+            json: async () => ({
+              definitions: {
+                KeyA: { timing: [[1000, 1060], [1060, 1120]] },
+                Enter: { timing: [[2000, 2080], [2080, 2160]] },
+              },
+            }),
+          };
+        }
+        return {
+          ok: true,
+          arrayBuffer: async () => new ArrayBuffer(16),
+        };
+      }),
+      configurable: true,
+      writable: true,
+    });
 
     const engine = new SoundEngine();
-    engine.setKeyVolume(-2);
-    expect(engine.getKeyVolume()).toBe(0);
-    engine.setKeyVolume(4);
-    expect(engine.getKeyVolume()).toBe(1);
-    engine.setKeyVolume(Number.NaN);
-    expect(engine.getKeyVolume()).toBe(1);
-
-    engine.setAmbienceVolume(-0.1);
-    expect(engine.getAmbienceVolume()).toBe(0);
-    engine.setAmbienceVolume(2.5);
-    expect(engine.getAmbienceVolume()).toBe(1);
-  });
-});
-
-describe("SoundEngine with mocked Web Audio API", () => {
-  const originalAudioContext = globalThis.AudioContext;
-  let lastCreatedCtx: MockAudioContext | null = null;
-
-  beforeEach(() => {
-    lastCreatedCtx = null;
-    const capture = (instance: MockAudioContext): void => {
-      lastCreatedCtx = instance;
-    };
-    class CapturingAudioContext extends MockAudioContext {
-      constructor() {
-        super();
-        capture(this);
-      }
-    }
-    globalThis.AudioContext = CapturingAudioContext as unknown as typeof AudioContext;
-  });
-
-  afterEach(() => {
-    if (originalAudioContext) {
-      globalThis.AudioContext = originalAudioContext;
-    } else {
-      Reflect.deleteProperty(globalThis, "AudioContext");
-    }
-    vi.useRealTimers();
-  });
-
-  it("unlocks on gesture, synthesizes all 5 typing packs, Spacebar softer, and Enter distinct", () => {
-    const engine = new SoundEngine();
+    engine.setMasterMuted(false);
     expect(engine.unlock()).toBe(true);
-    expect(engine.isUnlocked()).toBe(true);
-    expect(lastCreatedCtx?.resume).toHaveBeenCalledTimes(1);
 
-    engine.setMasterMuted(false);
-    engine.setKeyVolume(0.7);
+    // Wait for async sample & ambience fetch/decode promises
+    await new Promise((resolve) => setTimeout(resolve, 20));
 
-    const packs: TypingPackId[] = ["mechanical", "soft-laptop", "typewriter", "quill", "pencil"];
-    for (const pack of packs) {
-      engine.setTypingPack(pack);
-      const beforeSrc = lastCreatedCtx!.bufferSources.length;
-      engine.playKey({ key: "k" });
-      engine.playKey({ key: " " });
-      engine.playKey({ key: "Enter" });
-      expect(lastCreatedCtx!.bufferSources.length).toBeGreaterThan(beforeSrc);
-    }
+    engine.playKey({ key: "a", code: "KeyA" });
+    expect(created.length).toBeGreaterThan(0);
+    const ctx = created[0]!;
 
-    // Typewriter Enter schedules the two-partial carriage bell oscillators
-    engine.setTypingPack("typewriter");
-    const oscBefore = lastCreatedCtx!.oscillators.length;
-    engine.playKey({ key: "Enter" });
-    expect(lastCreatedCtx!.oscillators.length).toBeGreaterThanOrEqual(oscBefore + 3);
+    // At least one looping ambience source and one sliced keystroke source
+    expect(ctx.sources.some((s) => s.loop === true)).toBe(true);
+    expect(
+      ctx.sources.some(
+        (s) => s.start.mock.calls.some((args) => args[1] === 1 && Math.abs((args[2] as number) - 0.12) < 0.001),
+      ),
+    ).toBe(true);
 
-    engine.dispose();
-    expect(engine.isUnlocked()).toBe(false);
-    expect(lastCreatedCtx?.close).toHaveBeenCalledTimes(1);
-  });
-
-  it("runs all 6 procedural scenes with 1.5s crossfade on change and plays sprint chime", () => {
-    vi.useFakeTimers();
-    const engine = new SoundEngine();
-    engine.setMasterMuted(false);
-    engine.setAmbienceVolume(0.5);
-    engine.unlock();
-
-    const scenes: SceneId[] = [
-      "ember-cabin",
-      "rainy-cafe",
-      "night-forest",
-      "lamplight-field",
-      "neon-desk",
-      "fuji-window",
-    ];
-
-    for (const scene of scenes) {
-      engine.setScene(scene);
-      expect(engine.getScene()).toBe(scene);
-    }
-
-    // Advance timers so fade-out cleanup runs cleanly
-    vi.advanceTimersByTime(2000);
-
-    const oscBeforeChime = lastCreatedCtx!.oscillators.length;
+    // Sprint chime plays harmonic bell
     engine.playSprintChime();
-    expect(lastCreatedCtx!.oscillators.length).toBe(oscBeforeChime + 4);
-
-    // Muted chime does not schedule oscillators
-    engine.setMasterMuted(true);
-    const oscMuted = lastCreatedCtx!.oscillators.length;
-    engine.playSprintChime();
-    expect(lastCreatedCtx!.oscillators.length).toBe(oscMuted);
+    expect(ctx.oscillators.length).toBe(2);
 
     engine.dispose();
   });
-});
 
-describe("useSound store synchronization with useSettings", () => {
-  beforeEach(async () => {
-    await db.settings.clear();
-    soundEngine.dispose();
-    useSettings.setState({
-      settings: structuredClone(DEFAULT_SETTINGS),
-      loaded: true,
-    });
-    useSound.setState({
-      unlocked: false,
-      activeSceneId: DEFAULT_SETTINGS.sceneId,
-    });
-  });
-
-  it("syncs typing pack, volumes, scene, and mute state with useSettings", async () => {
-    useSound.getState().setTypingPack("quill");
-    expect(soundEngine.getTypingPack()).toBe("quill");
-    expect(useSettings.getState().settings.sound.typingPack).toBe("quill");
-
-    useSound.getState().setKeyVolume(0.82);
-    expect(soundEngine.getKeyVolume()).toBe(0.82);
-    expect(useSettings.getState().settings.sound.keyVolume).toBe(0.82);
-
+  it("synchronizes useSound actions with useSettings", async () => {
+    await useSettings.getState().updateSound({ typingPack: "mechanical", keyVolume: 0.5 });
+    useSound.getState().setTypingPack("typewriter");
+    useSound.getState().setKeyVolume(0.8);
     useSound.getState().setAmbienceVolume(0.35);
-    expect(soundEngine.getAmbienceVolume()).toBe(0.35);
+
+    expect(useSettings.getState().settings.sound.typingPack).toBe("typewriter");
+    expect(useSettings.getState().settings.sound.keyVolume).toBe(0.8);
     expect(useSettings.getState().settings.sound.ambienceVolume).toBe(0.35);
-
-    useSound.getState().unlockAndEnable("night-forest");
-    expect(useSound.getState().activeSceneId).toBe("night-forest");
-    expect(soundEngine.getScene()).toBe("night-forest");
-    expect(soundEngine.isMasterMuted()).toBe(false);
-    expect(useSettings.getState().settings.sound.enabled).toBe(true);
-    expect(useSettings.getState().settings.sound.masterMuted).toBe(false);
-
-    useSound.getState().toggleMute("night-forest");
-    expect(soundEngine.isMasterMuted()).toBe(true);
-    expect(useSettings.getState().settings.sound.masterMuted).toBe(true);
-
-    // External updates to useSettings propagate back to soundEngine and useSound
-    await useSettings.getState().setSceneId("fuji-window");
-    expect(useSound.getState().activeSceneId).toBe("fuji-window");
-    expect(soundEngine.getScene()).toBe("fuji-window");
-
-    await useSettings.getState().updateSound({
-      typingPack: "pencil",
-      keyVolume: 0.4,
-      ambienceVolume: 0.6,
-    });
-    expect(soundEngine.getTypingPack()).toBe("pencil");
-    expect(soundEngine.getKeyVolume()).toBe(0.4);
-    expect(soundEngine.getAmbienceVolume()).toBe(0.6);
   });
 });

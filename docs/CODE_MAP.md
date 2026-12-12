@@ -1,4 +1,4 @@
-<!-- code-map-sha: e231c5b9dc9f | commit: 4448625 -->
+<!-- code-map-sha: 82432672e812 | commit: a96b817 -->
 
 # Code Map (Agent Navigation)
 
@@ -8,8 +8,8 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 ## Summary
 
 - Files indexed: 78
-- Total lines indexed: 17,525
-- Anchor index emitted for files over 300 lines: 27
+- Total lines indexed: 17,496
+- Anchor index emitted for files over 300 lines: 26
 
 ### Areas
 
@@ -30,7 +30,7 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 | `src/components/sprint` | 1 | 360 |
 | `src/components/studio` | 5 | 1,550 |
 | `src/components/ui` | 1 | 72 |
-| `src/lib` | 21 | 4,722 |
+| `src/lib` | 21 | 4,693 |
 | `src/stores` | 7 | 1,817 |
 | `src/styles` | 5 | 1,476 |
 | `src/test` | 1 | 6 |
@@ -158,14 +158,14 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 
 | File | Lines | Purpose |
 |---|---:|---|
+| `sound.ts` | 551 | Sample-based Web Audio engine for real keyboard SFX and scene ambience |
 | `__tests__/exportImportBackup.test.ts` | 511 | Export, import, and backup/restore test suite |
 | `backup.ts` | 435 | Full backup, schema validation, merge/replace restore, reminder |
-| `sound.ts` | 399 | Self-contained procedural Web Audio API sound engine |
 | `import.ts` | 393 | Boundary-validated .md and .txt document importer |
-| `__tests__/sound.test.ts` | 386 | Unit tests for procedural sound engine and useSound store |
 | `export.ts` | 362 | Markdown, plain text, HTML, and PDF export serializers |
 | `__tests__/momentum.test.ts` | 339 | Unit tests for typing momentum and sprint visual progress |
 | `__tests__/modesScreenplay.test.ts` | 316 | Unit tests for modes, templates, and screenplay rules |
+| `__tests__/sound.test.ts` | 205 | Unit tests for sample-based SoundEngine and useSound store |
 | `pageSizes.ts` | 192 | Industry-standard paper sizes, margins, pagination, and print CSS |
 | `templates.ts` | 192 | Pure starter document templates for all six writing modes |
 | `__tests__/wordCount.test.ts` | 189 | Unit tests for countWords and extractPlainText |
@@ -223,6 +223,15 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 - 52: `App` | 157: `sync` | 168: `onKeyDown`
 - 364: `toggleTheme`
 
+### `src/lib/sound.ts` (551 lines)
+
+- 6: `KeystrokeEventLike` | 16: `TypingPackInfo` | 50: `SpriteSlice`
+- 55: `SpritePackAssets` | 62: `MultiFilePackAssets` | 71: `LoadedPackAssets`
+- 73: `ActiveAmbience` | 79: `MechvibesConfig` | 83: `clampUnit`
+- 88: `shouldPlayKeystroke` | 96: `getAudioContextCtor` | 105: `jitterRate`
+- 109: `parseMechvibesSlices` | 134: `SoundEngine` | 401: `loader`
+- 410: `config` | 452: `keys`
+
 ### `src/lib/__tests__/exportImportBackup.test.ts` (511 lines)
 
 - 28: `FileExportRequest` | 29: `StorageAdapter` | 34: `Doc`
@@ -278,15 +287,6 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 - 106: `handleDragOver` | 110: `handleDragLeave` | 113: `handleDrop`
 - 118: `handleBackupClick`
 
-### `src/lib/sound.ts` (399 lines)
-
-- 6: `KeystrokeEventLike` | 15: `TypingPackMeta` | 42: `NoiseKind`
-- 43: `NoiseBank` | 44: `AudioContextCtor` | 45: `LoopRow`
-- 46: `ToneRow` | 57: `clampUnit` | 62: `shouldPlayKeystroke`
-- 68: `getAudioContextConstructor` | 75: `createNoiseBank` | 77: `fill`
-- 98: `createEnvelope` | 106: `safeRelease` | 121: `SoundEngine`
-- 224: `pitch` | 347: `attachLfo`
-
 ### `src/lib/import.ts` (393 lines)
 
 - 9: `ParsedDocument` | 16: `ImportFileResult` | 20: `MarkEntry`
@@ -295,12 +295,6 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 - 135: `isBlockStarter` | 148: `parseMarkdownBlocks` | 163: `language`
 - 215: `itemText` | 269: `parseMarkdownToJSON` | 292: `parsePlainTextToJSON`
 - 317: `readFileBytes` | 335: `validateAndParseImportFile`
-
-### `src/lib/__tests__/sound.test.ts` (386 lines)
-
-- 16: `SceneId` | 17: `TypingPackId` | 20: `MockParam`
-- 29: `makeMockParam` | 49: `MockAudioContext` | 244: `capture`
-- 247: `CapturingAudioContext`
 
 ### `src/components/studio/GoalsInsightsPanel.tsx` (380 lines)
 
