@@ -10,6 +10,7 @@ import {
   type BackupPayload,
   type Doc,
   type EditorFont,
+  type PageSizePreset,
   type Project,
   type SceneId,
   type Settings,
@@ -32,6 +33,15 @@ const VALID_SCENES = new Set<SceneId>(["ember-cabin", "rainy-cafe", "night-fores
 const VALID_THEMES = new Set<ThemeMode>(["night", "paper"]);
 const VALID_FONTS = new Set<EditorFont>(["literata", "atkinson", "courier"]);
 const VALID_PACKS = new Set<TypingPackId>(["mechanical", "soft-laptop", "typewriter", "quill", "pencil"]);
+const VALID_PAGE_SIZES = new Set<PageSizePreset>([
+  "auto",
+  "us-letter",
+  "a4",
+  "trade-6x9",
+  "digest-5.5x8.5",
+  "a5",
+  "pageless",
+]);
 
 export interface BackupSummary {
   docs: number;
@@ -168,6 +178,7 @@ function sanitizeSettings(raw: Record<string, unknown>): Settings {
         typeof rawStudio.toolbarVisible === "boolean"
           ? rawStudio.toolbarVisible
           : base.studio.toolbarVisible,
+      pageSize: pickEnum(rawStudio.pageSize, VALID_PAGE_SIZES, base.studio.pageSize),
     },
   };
 }

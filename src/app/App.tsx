@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LanternEditor, type LanternEditorSavePayload } from "@/components/editor/LanternEditor";
 import { ModeSwitchDialog } from "@/components/editor/ModeSwitchDialog";
+import { PageSheetFrame } from "@/components/editor/PageSheetFrame";
 import { VersionHistoryDrawer } from "@/components/history/VersionHistoryDrawer";
 import { LibraryView } from "@/components/library/LibraryView";
 import { OnboardingCard } from "@/components/onboarding/OnboardingCard";
@@ -29,6 +30,7 @@ import {
 import { db } from "@/lib/db";
 import { exportDoc } from "@/lib/export";
 import { getModeConfig } from "@/lib/modes";
+import { resolvePageSpec } from "@/lib/pageSizes";
 import { getSceneById } from "@/lib/scenes";
 import { useDocuments } from "@/stores/useDocuments";
 import { useGoals } from "@/stores/useGoals";
@@ -86,6 +88,7 @@ export function App() {
   const [view, setView] = useState<ViewMode>("editor");
   const [saveStatus, setSaveStatus] = useState<"saved" | "saving">("saved");
   const [liveWords, setLiveWords] = useState(0);
+  const [pageCount, setPageCount] = useState(1);
   const [editorResetKey, setEditorResetKey] = useState(0);
   const [scenePickerOpen, setScenePickerOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -113,6 +116,10 @@ export function App() {
 
   const activeDoc = docs.find((doc) => doc.id === activeDocId) ?? null;
   const activeScene = getSceneById(settings.sceneId);
+  const activePageSpec = useMemo(
+    () => resolvePageSpec(activeDoc?.mode ?? "fiction", settings.studio.pageSize),
+    [activeDoc?.mode, settings.studio.pageSize],
+  );
   const soundActive = soundUnlocked && !settings.sound.masterMuted && settings.sound.enabled;
   const focusMode = !settings.studio.leftSidebarOpen && !settings.studio.rightSidebarOpen;
   const { momentum, recordInsertion, reset: resetMomentum } = useMomentum(
@@ -454,6 +461,7 @@ export function App() {
             handleOpenDoc(id);
           }}
           onAddDoc={handleAddBinderDoc}
+          onAddFromTemplate={(mode, section) => handleNewDoc(mode, false, section)}
           onReorderDoc={reorderDoc}
           onDeleteDoc={softDeleteDoc}
           onCloseMobile={() => setMobileDrawer("none")}
@@ -472,10 +480,10 @@ export function App() {
               />
             </div>
           ) : (
-            <section
-              aria-label="Writing page"
-              className="lantern-panel flex w-full max-w-3xl flex-1 flex-col rounded-xl p-5 sm:p-10 lg:p-12"
-              data-testid="writing-panel"
+            <PageSheetFrame
+              spec={activePageSpec}
+              mode={activeDoc?.mode ?? "fiction"}
+              onPageCountChange={setPageCount}
             >
               {showOnboarding && (
                 <div className="mb-6">
@@ -499,12 +507,16 @@ export function App() {
                   toolbarVisible={settings.studio.toolbarVisible}
                   findOpen={findOpen}
                   onCloseFind={() => setFindOpen(false)}
-                  bookHeader={{
-                    breadcrumb: activeScene.name,
-                    chapterNumber: activeDoc.mode === "fiction" ? activeChapterNumber : null,
-                    title: activeDoc.title,
-                    onTitleChange: (title) => void renameDoc(activeDoc.id, title),
-                  }}
+                  bookHeader={
+                    activeDoc.mode === "screenplay"
+                      ? undefined
+                      : {
+                          breadcrumb: activeScene.name,
+                          chapterNumber: activeDoc.mode === "fiction" ? activeChapterNumber : null,
+                          title: activeDoc.title,
+                          onTitleChange: (title) => void renameDoc(activeDoc.id, title),
+                        }
+                  }
                   onSave={handleEditorSave}
                   onSaveStatusChange={setSaveStatus}
                   onWordCountChange={setLiveWords}
@@ -516,7 +528,7 @@ export function App() {
                   Preparing your page...
                 </p>
               )}
-            </section>
+            </PageSheetFrame>
           )}
         </main>
 
@@ -552,11 +564,22 @@ export function App() {
         style={{ color: "var(--text-muted)" }}
         data-testid="lantern-footer"
       >
-        <span data-testid="word-count">
-          {view === "editor"
-            ? `${liveWords} ${liveWords === 1 ? "word" : "words"}`
-            : `${docs.length} ${docs.length === 1 ? "document" : "documents"}`}
-        </span>
+        <div className="flex flex-wrap items-center gap-3">
+          <span data-testid="word-count">
+            {view === "editor"
+              ? `${liveWords} ${liveWords === 1 ? "word" : "words"}`
+              : `${docs.length} ${docs.length === 1 ? "document" : "documents"}`}
+          </span>
+          {view === "editor" && activeDoc && (
+            <span data-testid="page-metrics" className="hidden sm:inline">
+              {activePageSpec.pageless
+                ? "Pageless"
+                : `Page 1 of ${pageCount} · ${activePageSpec.label} (${activePageSpec.dimensionsLabel})${
+                    activeDoc.mode === "screenplay" ? ` · ~${pageCount} min` : ""
+                  }`}
+            </span>
+          )}
+        </div>
         <SprintWidget currentWordCount={liveWords} onSprintComplete={playSprintChime} />
       </footer>
 

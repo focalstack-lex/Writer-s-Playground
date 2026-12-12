@@ -91,3 +91,19 @@ Verification:
 - `npm test`: PASS (9 files, 88/88 tests)
 - `npm run build`: PASS (2.58s)
 - `npm run verify:ui`: PASS (10/10 Studio Mode checks across desktop 1440x900, laptop 1280x720, mobile 390x844, Night + Paper Studio, Focus Mode, 2-row Bubble Menu, Toolbar toggle, Find & Replace, Binder chapter add + reload persistence, Goals Check-in, ScenePicker/Sound/Sprint/Screenplay, zero console/page errors; screenshots inspected in `reports/ui-verification/2026-12-12T13-27-48`).
+
+## [2026-12-12] Real per-template page sizes and Binder template picker
+
+Implemented physical per-template paper dimensions, visual page breaks, dynamic `@page` print CSS, Settings override, and Binder template selection:
+
+- `src/lib/pageSizes.ts` (+ `src/lib/__tests__/pageSizes.test.ts`): maps each writing mode to its industry-standard trim size (`screenplay` -> US Letter `8.5 x 11 in` with WGA `1.5 in` left margin and top-right numbering from page 2; `fiction` -> `6 x 9 in` Trade Book; `essay` -> US Letter `1 in` margins; `poem` -> `5.5 x 8.5 in` Digest; `journal` -> `A5` Notebook; `blog` -> `A4`), plus `Pageless` fluid option and exact `@page` print CSS generation.
+- `src/components/editor/PageSheetFrame.tsx` + `src/styles/studio.css`: renders true-proportion physical sheets (`width: min(var(--page-width), 100%)`), measures live content height via `ResizeObserver`, renders translucent page-break bands and page numbers, and injects dynamic `@page` print rules.
+- Wired `Page 1 of N · <Label> (<Dimensions>)` (plus `~N min` runtime in Screenplay mode) in the footer, added the **Page size** selector in `SettingsDrawer.tsx`, and added a 6-mode **From template** dropdown next to `+ Add` in `ManuscriptBinder.tsx`.
+
+Verification:
+- `npm run map:code:check`: PASS (`e7dd8360f3b5`)
+- `npm run typecheck`: PASS
+- `npm run lint`: PASS
+- `npm test`: PASS (10 files, 92/92 tests)
+- `npm run build`: PASS (3.17s)
+- `npm run verify:ui`: PASS (10/10 checks including Fiction `trade-6x9` and Screenplay `us-letter` visual verification in `reports/ui-verification/2026-12-12T13-38-01`, 0 console/page errors).

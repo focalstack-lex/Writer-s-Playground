@@ -235,12 +235,20 @@ async function drive(browser) {
   await page.locator('[data-testid="mode-switch-toggle"]').click();
   await page.locator('[data-testid="mode-switch-dialog"] [data-testid="mode-option-screenplay"]').click();
   await page.locator('[data-testid="mode-switch-dialog"] [data-testid="mode-switch-confirm"]').click();
-  await sleep(200);
+  await sleep(250);
   const editorMode = await page.locator('[data-testid="lantern-editor"]').getAttribute("data-mode");
+  const scriptPageSize = await page.locator('[data-testid="writing-panel"]').getAttribute("data-page-size");
+  const pageMetricsText = (await page.locator('[data-testid="page-metrics"]').textContent()) ?? "";
+  await page.screenshot({ path: join(EVIDENCE_DIR, "05-screenplay-us-letter.png") });
   record(
-    "ScenePicker (6 thumbs), SoundMixer, SprintWidget, and ModeSwitchDialog work",
-    thumbCount === 6 && soundVisible && sprintVisible && editorMode === "screenplay",
-    `thumbs=${thumbCount} sound=${soundVisible} sprint=${sprintVisible} mode=${editorMode}`,
+    "ScenePicker (6 thumbs), SoundMixer, SprintWidget, and Screenplay US Letter page size work",
+    thumbCount === 6 &&
+      soundVisible &&
+      sprintVisible &&
+      editorMode === "screenplay" &&
+      scriptPageSize === "us-letter" &&
+      pageMetricsText.includes("US Letter"),
+    `thumbs=${thumbCount} sound=${soundVisible} sprint=${sprintVisible} mode=${editorMode} page=${scriptPageSize}`,
   );
 
   // 7. Laptop (1280x720) and Mobile (390x844) responsiveness

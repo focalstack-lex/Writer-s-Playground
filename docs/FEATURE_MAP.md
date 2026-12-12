@@ -12,7 +12,7 @@ Keep this map current whenever a UI surface, route, drawer, or keyboard shortcut
 | Left and right desktop icon rails | `src/components/studio/LeftIconRail.tsx`, `RightIconRail.tsx` | `[data-testid="left-icon-rail"]`, `[data-testid="right-icon-rail"]`, `[data-testid="focus-mode-toggle"]`, `[data-testid="toolbar-toggle"]`, `[data-testid="find-toggle"]` | Yes |
 | Manuscript Binder sidebar | `src/components/studio/ManuscriptBinder.tsx` | `[data-testid="manuscript-binder"]`, `[data-testid="binder-add-chapter"]`, `[data-testid="binder-search"]` | Yes |
 | Goals and Insights sidebar | `src/components/studio/GoalsInsightsPanel.tsx`, `src/stores/useGoals.ts` | `[data-testid="goals-insights-panel"]`, `[data-testid="checkin-save-btn"]` | Yes |
-| Writing panel + book chapter header | `src/components/editor/LanternEditor.tsx` | `[data-testid="writing-panel"]`, `[data-testid="book-header"]`, `[data-testid="lantern-editor"]`, `[data-testid="editor-content"]` | Yes |
+| Writing panel + physical page sheet | `src/components/editor/PageSheetFrame.tsx`, `LanternEditor.tsx`, `src/lib/pageSizes.ts` | `[data-testid="writing-panel"]` (`data-page-size`, `data-page-count`), `[data-testid="page-metrics"]`, `[data-testid="page-break-band"]` | Yes |
 | Toggleable top toolbar (hidden by default) | `src/components/editor/EditorToolbar.tsx` | `[data-testid="editor-toolbar"]` | Yes |
 | 2-row floating Selection Bubble Menu | `src/components/editor/EditorBubbleMenu.tsx` | `[data-testid="editor-bubble-menu"]` | Yes |
 | Find and Replace bar (`Ctrl+F`) | `src/components/editor/FindReplaceBar.tsx` | `[data-testid="find-replace-bar"]` | Yes |

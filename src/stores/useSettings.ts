@@ -145,6 +145,7 @@ function normalizeSettings(input: Settings): Settings {
         input.studio?.rightSidebarOpen ?? DEFAULT_SETTINGS.studio.rightSidebarOpen,
       toolbarVisible:
         input.studio?.toolbarVisible ?? DEFAULT_SETTINGS.studio.toolbarVisible,
+      pageSize: input.studio?.pageSize ?? DEFAULT_SETTINGS.studio.pageSize,
     },
   };
 }

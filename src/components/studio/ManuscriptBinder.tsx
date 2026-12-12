@@ -14,7 +14,8 @@ import {
   Trash2,
   X,
 } from "@/components/ui/icons";
-import type { BinderSection, Doc } from "@/types/lantern";
+import { WRITING_MODES } from "@/lib/modes";
+import type { BinderSection, Doc, WritingMode } from "@/types/lantern";
 
 export interface ManuscriptBinderProps {
   open: boolean;
@@ -23,6 +24,7 @@ export interface ManuscriptBinderProps {
   activeDocWords: number;
   onSelectDoc: (id: string) => void;
   onAddDoc: (section: BinderSection) => Promise<void>;
+  onAddFromTemplate?: (mode: WritingMode, section: BinderSection) => Promise<void>;
   onReorderDoc: (id: string, direction: "up" | "down") => Promise<void>;
   onDeleteDoc: (id: string) => Promise<void>;
   onCloseMobile?: () => void;
@@ -58,6 +60,7 @@ export function ManuscriptBinder({
   activeDocWords,
   onSelectDoc,
   onAddDoc,
+  onAddFromTemplate,
   onReorderDoc,
   onDeleteDoc,
   onCloseMobile,
@@ -65,6 +68,7 @@ export function ManuscriptBinder({
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState<Record<BinderSection, boolean>>({ front: false, body: false, back: false });
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [templateMenuOpen, setTemplateMenuOpen] = useState(false);
   const normalizedQuery = query.trim().toLowerCase();
   const isFiltering = normalizedQuery.length > 0;
 
@@ -150,7 +154,7 @@ export function ManuscriptBinder({
           style={{ borderColor: "var(--border-soft)" }}
         >
           <h2 className="truncate text-sm font-semibold tracking-tight">Manuscript</h2>
-          <div className="flex items-center gap-1">
+          <div className="relative flex items-center gap-1">
             <button
               type="button"
               data-testid="binder-add-chapter"
@@ -167,6 +171,49 @@ export function ManuscriptBinder({
               <Plus size={14} style={{ color: "var(--accent-scene)" }} aria-hidden="true" />
               <span>Add</span>
             </button>
+            {onAddFromTemplate && (
+              <button
+                type="button"
+                data-testid="binder-template-menu-toggle"
+                aria-label="New document from template"
+                aria-expanded={templateMenuOpen}
+                onClick={() => setTemplateMenuOpen((v) => !v)}
+                className="inline-flex min-h-[36px] min-w-[30px] items-center justify-center rounded-md border px-1.5 text-xs transition-colors"
+                style={{
+                  borderColor: "var(--border-soft)",
+                  color: "var(--text-muted)",
+                  backgroundColor: "var(--bg-surface-hover)",
+                }}
+              >
+                <ChevronDown size={13} aria-hidden="true" />
+              </button>
+            )}
+            {templateMenuOpen && onAddFromTemplate && (
+              <div
+                className="lantern-chrome absolute right-0 top-10 z-30 w-48 rounded-lg border p-1 shadow-xl"
+                style={{ borderColor: "var(--border-soft)" }}
+                data-testid="binder-template-menu"
+              >
+                <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider" style={{ color: "var(--text-muted)" }}>
+                  From template
+                </p>
+                {WRITING_MODES.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => {
+                      setTemplateMenuOpen(false);
+                      void runAction(`tpl:${m.id}`, "create from template", () =>
+                        onAddFromTemplate(m.id, "body"),
+                      );
+                    }}
+                    className="flex min-h-[34px] w-full items-center justify-between rounded px-2.5 text-left text-xs hover:bg-[var(--bg-surface-hover)]"
+                  >
+                    <span>{m.label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
             {onCloseMobile && (
               <button
                 type="button"

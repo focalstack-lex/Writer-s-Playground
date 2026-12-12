@@ -41,6 +41,15 @@ export type BinderSection = "front" | "body" | "back";
 
 export type SessionMood = "calm" | "focused" | "inspired";
 
+export type PageSizePreset =
+  | "auto"
+  | "us-letter"
+  | "a4"
+  | "trade-6x9"
+  | "digest-5.5x8.5"
+  | "a5"
+  | "pageless";
+
 export interface DailyLog {
   dateKey: string;
   wordsAdded: number;
@@ -121,6 +130,7 @@ export interface Settings {
     leftSidebarOpen: boolean;
     rightSidebarOpen: boolean;
     toolbarVisible: boolean;
+    pageSize: PageSizePreset;
   };
 }
 
@@ -192,6 +202,7 @@ export const DEFAULT_SETTINGS: Settings = {
     leftSidebarOpen: true,
     rightSidebarOpen: true,
     toolbarVisible: false,
+    pageSize: "auto",
   },
 };
 

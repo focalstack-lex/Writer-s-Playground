@@ -4,8 +4,15 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Download, FileText, Moon, SlidersHorizontal, Sun, Trash2, Upload, X } from "@/components/ui/icons";
 import { SCENES, getSceneById } from "@/lib/scenes";
+import { PAGE_SIZE_OPTIONS } from "@/lib/pageSizes";
 import { useSettings } from "@/stores/useSettings";
-import { PANEL_OPACITY_FLOORS, clampPanelOpacity, type EditorFont, type SceneId } from "@/types/lantern";
+import {
+  PANEL_OPACITY_FLOORS,
+  clampPanelOpacity,
+  type EditorFont,
+  type PageSizePreset,
+  type SceneId,
+} from "@/types/lantern";
 
 export interface SettingsDrawerProps {
   open: boolean;
@@ -77,6 +84,7 @@ export function SettingsDrawer({ open, onClose, onBackupEverything, onRestoreBac
   const setThemeMode = useSettings((state) => state.setThemeMode);
   const setSceneId = useSettings((state) => state.setSceneId);
   const updateSettings = useSettings((state) => state.updateSettings);
+  const updateStudio = useSettings((state) => state.updateStudio);
   const updateSprint = useSettings((state) => state.updateSprint);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -222,6 +230,23 @@ export function SettingsDrawer({ open, onClose, onBackupEverything, onRestoreBac
 
           <section aria-labelledby="settings-typography-heading" className="space-y-4 border-t border-[var(--border-soft)] pt-6">
             <h3 id="settings-typography-heading" className={HEADING_CLS}>Typography</h3>
+
+            <div className="space-y-1.5">
+              <label htmlFor="settings-page-size" className="block text-sm font-medium">Page size</label>
+              <select
+                id="settings-page-size"
+                value={settings.studio.pageSize}
+                onChange={(event) => void updateStudio({ pageSize: event.target.value as PageSizePreset })}
+                data-testid="settings-page-size"
+                className="min-h-[44px] w-full rounded-lg border border-[var(--border-soft)] bg-[var(--bg-panel)] px-3 py-2 text-sm text-[var(--text-primary)]"
+              >
+                {PAGE_SIZE_OPTIONS.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label} ({opt.detail})
+                  </option>
+                ))}
+              </select>
+            </div>
 
             <div className="space-y-1.5">
               <span className="block text-sm font-medium">Font</span>
