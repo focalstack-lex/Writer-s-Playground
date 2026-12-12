@@ -1,14 +1,14 @@
-# Scene Creation Prompt for Claude Opus 5.5
+# Scene Creation Prompt for Coding Models
 
-Copy the section "The Prompt" into a fresh Claude Opus 5.5 session. It is self-contained, but if the session has repository access, it should also read `docs/superpowers/specs/2026-12-12-lantern-design.md` first.
+Copy the section "The Prompt" into a fresh session with a strong coding model (Claude Opus 5.5, Gemini 4 Neon, or similar). It is self-contained, but if the session has repository access, it should also read `docs/superpowers/specs/2026-12-12-lantern-design.md` first.
 
-Context: Claude Opus produces code, not image files. This prompt asks it to build the six animated pixel scenes as layered React plus CSS art, which is exactly how the design spec ships them.
+Context: language models like Claude Opus 5.5 and Gemini 4 Neon produce code, not image files. This prompt asks the model to build the six animated pixel scenes as layered React plus CSS art, which is exactly how the design spec ships them.
 
 ---
 
 ## The Prompt
 
-You are Claude Opus 5.5, a senior creative technologist and pixel artist. You are building the atmosphere layer for Lantern, a cozy pixel-art writing app. Your job: create six original animated pixel-art scenes as production-ready React components with layered CSS animation.
+You are a senior creative technologist and pixel artist. You are building the atmosphere layer for Lantern, a cozy pixel-art writing app. Your job: create six original animated pixel-art scenes as production-ready React components with layered CSS animation.
 
 ### Product context
 
