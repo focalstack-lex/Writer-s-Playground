@@ -5,6 +5,7 @@ Cozy pixel writing environment for aspiring creatives.
 - Status: Draft for review
 - Date: 2026-12-12
 - Revision 2 (2026-12-12): added the living scene (7.1), version history (10, 11), import and backup (15), and projects plus sync-ready fields in the data model (13).
+- Revision 3 (2026-12-12): adopted Option A for scenes (generated and 16-color Bayer-quantized 320x180 WebP base plates plus CSS living overlays), defined Paper theme scene behavior, and aligned M0 through M6 with Severus engineering gates (CODE_MAP, FEATURE_MAP, invariant lint rule, verify:ui visual evidence, omnichannel and anti-pill standards).
 - Product owner: Lex Matondo
 - Author: SubQ Savant (OpenCode session)
 - Working title: Lantern (alternatives: Lamplight, Ember, Nightpage)
@@ -108,17 +109,18 @@ Night theme (default):
 Paper theme: warm cream surface (`#f6f0e2`), ink text (`#2a2620`), muted olive, same per-scene accent logic with adjusted contrast.
 
 - `--bg-deep: #f6f0e2`
-- `--bg-panel: rgba(255, 251, 242, 0.82)`
+- `--bg-panel: rgba(255, 251, 242, 0.90)`
+- `--bg-scene-scrim-paper: rgba(246, 240, 226, 0.38)`
 - `--text-primary: #2a2620`
 - `--text-muted: #6f6a5c`
 - `--border-soft: rgba(42, 38, 32, 0.12)`
 
-Each scene defines one accent color, exposed as `--accent-scene`, used for focus rings, the sprint ring, and small highlights.
+In Paper theme (`data-theme="paper"`), the scene base plate remains visible around the edges as a calm atmospheric frame, softened by `--bg-scene-scrim-paper` so the transition between scene art and the cream writing panel stays gentle. Each scene defines two accent values (`--accent-scene` for Night and a darkened variant for Paper), both verified to at least 3:1 contrast against their respective panel backgrounds for focus rings, the sprint ring, and small highlights.
 
 ### Layout
 
 - Editor screen: full-bleed scene background, centered text column on a translucent panel, slim top bar (document title, save state, sound toggle, settings), footer with word count and sprint widget.
-- Panel opacity is user-adjustable (default 0.72) so text always wins over the art.
+- Panel opacity is user-adjustable with contrast-safe floors (Night: default 0.76, minimum 0.65; Paper: default 0.90, minimum 0.80) paired with a subtle backdrop blur (`backdrop-filter: blur(4px)`) so text always wins over the art.
 
 ### Motion
 
@@ -137,7 +139,14 @@ Six scenes ship in v1. Each has: original pixel art (animated), an ambience loop
 5. Neon Desk. A cyberpunk workstation with green monitors. Ambience: distant city hum and a soft synth pad. Accent: neon green.
 6. Fuji Window. A room window framing a pink sunset over a mountain. Ambience: evening breeze. Accent: dusty rose.
 
-Art requirements: webp, 1920px wide max, lazy loaded, dark enough for cream text, animation implemented in CSS layers over a static base image (no video files). Scene thumbnails: 480px wide.
+Art requirements (Option A, hybrid pixel-art pipeline):
+
+- Base plates: original 16:9 pixel art generated via the project art workflow (`docs/prompts/scene-creation-prompt.md`) and processed through a deterministic local script (`scripts/pixelize-scenes.mjs`). The script nearest-neighbor downscales each base plate to an exact `320 x 180` pixel grid, quantizes it to the scene's declared 16-color palette with subtle 4x4 Bayer dithering, and writes lossless WebP files: `public/scenes/<id>-base.webp` (target 15 to 40 KB) and `public/scenes/<id>-thumb.webp` (`160 x 90`). Optional emissive masks (`public/scenes/<id>-emissive.webp`) isolate windows, lamps, and monitors for smooth glow modulation.
+- Rendering: a uniform `SceneStage` component renders the base plate as an `<img>` with `image-rendering: pixelated; object-fit: cover;` so pixels stay razor sharp and never distort across mobile, tablet, laptop, and ultrawide screens.
+- Living overlays: ambient motion and Living Scene responses (section 7.1) run as lightweight CSS and SVG overlay layers positioned over the `320 x 180` logical stage. No video files, no multi-hundred-div pixel matrices.
+- Composition: keep the central 60 percent width and 50 percent height calm and low contrast, placing rich detail near the edges.
+- Provenance: every generated plate, palette, and tool source is recorded in `docs/licenses/art.md`.
+- Scene picker thumbnails show the scene name and mood line in clean typography below the artwork. Never stamp floating pill badges over scene art.
 
 ### 7.1 Living scene
 
@@ -174,7 +183,7 @@ Rules:
 - When a sprint completes, the sprint response holds for 10 seconds, then eases back over 5 seconds.
 - `prefers-reduced-motion`: particle motion stays off, and glow changes apply as slow static opacity shifts only.
 - Toggle: Settings > Scene > "Scene responds to writing" (default on).
-- Works with placeholder CSS scenes from M2, so the behavior can ship before final art.
+- Works with gradient placeholder plates or final quantized WebP plates behind the same `SceneStage` contract, so M2 and M5 never block on art swaps.
 
 ## 8. Sound
 
@@ -293,11 +302,19 @@ No network requests in v1 beyond loading the app's own static assets.
 ### Suggested file structure
 
 ```
-docs/superpowers/specs/     this spec and future plans
-logs/                       existing journal directory
+docs/
+  CODE_MAP.md               generated codebase navigation map (map:code / map:code:check)
+  FEATURE_MAP.md            UI surfaces, shortcuts, and verify:ui recipes
+  scenes.md                 scene mood lines, 16-color palettes, overlay layers, ambience pairings
+  licenses/                 art.md, audio.md
+  prompts/                  scene-creation-prompt.md
+  superpowers/specs/        this spec and future plans
+eslint-rules/               lantern-invariants.js (tokens, zero emojis, zero em/en dashes, icon registry)
+scripts/                    generate-code-map.mjs, pixelize-scenes.mjs, verify-ui.mjs
+JOURNAL.md                  development journal (updated every session and milestone)
 public/
   fonts/
-  scenes/                   scene art and thumbnails
+  scenes/                   <id>-base.webp (320x180), <id>-thumb.webp (160x90), optional <id>-emissive.webp
   sounds/typing/            one folder per pack
   sounds/ambience/          one loop per scene
 src/
@@ -305,14 +322,14 @@ src/
   components/
     editor/                 Editor, Toolbar, BubbleMenu, extensions/
     history/                VersionHistoryDrawer, SnapshotPreview
-    scenes/                 SceneBackground, ScenePicker, useMomentum
+    scenes/                 SceneStage, SceneBackground, ScenePicker, overlays/, useMomentum
     sound/                  SoundProvider, Mixer
     sprint/                 SprintTimer
     library/                DocumentList, NewDocument, ImportDropzone, Trash, BackupReminder
     settings/               SettingsDrawer
     ui/                     primitives, icons.ts
-  lib/                      db.ts, export.ts, import.ts, backup.ts, snapshots.ts, momentum.ts,
-                            sound.ts, wordCount.ts, templates.ts, modes.ts
+  lib/                      db.ts, storage.ts, export.ts, import.ts, backup.ts, snapshots.ts,
+                            momentum.ts, scenes.ts, sound.ts, wordCount.ts, templates.ts, modes.ts
   stores/
   styles/                   tokens.css, editor.css, scenes.css
 ```
@@ -451,11 +468,12 @@ Filenames: slugified title plus date.
 
 ## 16. Accessibility and performance
 
-- Full keyboard navigation, visible focus rings using the scene accent.
-- Contrast on the text panel at least 4.5:1 in both themes.
-- `prefers-reduced-motion` disables scene animation and crossfades.
+- Full keyboard navigation, visible focus rings using the contrast-checked `--accent-scene` for the active theme.
+- Contrast on the text panel at least 4.5:1 in both themes, enforced by minimum panel opacity floors (0.65 Night, 0.80 Paper) plus subtle backdrop blur.
+- Omnichannel responsiveness: fluid layout verified across mobile (320px to 480px), tablet (481px to 1023px), laptop (1024px to 1440px), and widescreen (1440px+), 40x40px to 44x44px touch targets, collapsible navigation drawer below `md`, zero horizontal page overflow.
+- `prefers-reduced-motion` disables scene animation, particle motion, and crossfades; Living Scene glow shifts apply as slow static opacity changes only.
 - All audio is optional and muted by default until a gesture.
-- Scene images lazy loaded, animations transform and opacity only, target 60fps on an integrated GPU.
+- Scene WebP base plates lazy loaded (15 to 40 KB each), overlays use transform and opacity only, target 60fps on an integrated GPU.
 - Editor stays smooth at 50,000 words (test with a generated document).
 
 ## 17. Testing and acceptance criteria
@@ -487,15 +505,16 @@ Filenames: slugified title plus date.
 - Unit: word count, slugify, markdown serializer and parser, screenplay detection rules, template generation, momentum calculation (rise, decay, deletions ignored), snapshot retention tiers, backup schema validation, merge conflict rules.
 - Integration: autosave and reload, autosave maximum wait during continuous typing, settings persistence, export output, backup round trip, import of sample files including malformed ones.
 - E2E (Playwright): create, write, format, switch scene, sprint, export, reload recovery, restore an earlier version, delete and restore from Trash, import files, back up and restore.
+- UI verification (`npm run verify:ui` via `scripts/verify-ui.mjs`): drives the running app in Playwright and saves screenshots, `summary.json`, and `console.log` under `reports/ui-verification/<timestamp>/`. Covers all six scenes (full and thumbnail), Night and Paper themes, `--momentum` (0 vs 1), `--sprint-progress` (0 vs 1), `prefers-reduced-motion: reduce`, and responsive viewports (1440x900, 1280x720, 390x844) with zero uncaught console or page errors.
 - Manual: audio quality, animation smoothness, readability over each scene.
 
 ## 18. Milestones
 
 Each milestone ends with tests passing and a short entry in the journal.
 
-- M0 Setup: Vite + React + TS scaffold, Tailwind, tokens, fonts, app shell, routing, base layout.
+- M0 Setup: Vite + React + TS scaffold, Tailwind, tokens, fonts, app shell, routing, base layout, `src/lib/storage.ts` Tauri-ready adapter boundary, `docs/CODE_MAP.md` generator (`scripts/generate-code-map.mjs` with `map:code` and `map:code:check` in CI), `docs/FEATURE_MAP.md`, `eslint-rules/lantern-invariants.js`, `scripts/verify-ui.mjs` harness, and Second Brain project registration (`Severus/second-brain/notes/Lantern.md`).
 - M1 Editor core: TipTap editor, toolbar, bubble menu, markdown shortcuts, autosave, snapshots with tiered retention, version history drawer, library with Trash, export, import, backup and restore. Data model includes project and sync-ready fields from the first schema.
-- M2 Atmosphere: six scenes (placeholder art acceptable initially), theme tokens, settings drawer, typography controls.
+- M2 Atmosphere: generate and quantize the six `320 x 180` 16-color WebP base plates plus `160 x 90` thumbnails (`scripts/pixelize-scenes.mjs`, `docs/licenses/art.md`), `SceneStage`, ambient CSS/SVG overlays in `src/styles/scenes.css`, Night and Paper theme tokens and scrim, settings drawer, typography controls, verified via `npm run verify:ui`.
 - M3 Sound: typing packs, ambience, mixer, persistence, audio unlock.
 - M4 Modes and templates: six modes, screenplay extension, mode switching.
 - M5 Momentum: sprint timer, word goal, footer stats, living scene (momentum and sprint signals wired to every scene).
@@ -508,21 +527,25 @@ Definition of done for v1: the acceptance checklist passes, the app is deployed 
 ## 19. Conventions for contributing agents
 
 - House style: no emojis anywhere, no em-dashes or en-dashes in UI copy, code comments, or docs.
-- All colors via tokens (`design-token-guard`). No hardcoded hex values in components.
-- Icons via lucide-react, declared centrally (`svg-optimizer`).
+- Anti-pill discipline: no eyebrow pill tags above headings, and no floating pill badges stamped over scene art, thumbnails, or cards.
+- Automated invariant lint gate (`eslint-rules/lantern-invariants.js`): enforces token-only colors (no hardcoded hex values in components), zero emojis, zero em-dashes or en-dashes, and icons imported exclusively via `src/components/ui/icons.ts` (lucide-react only).
+- Retrieval-first maps: keep `docs/CODE_MAP.md` (`npm run map:code:check`) and `docs/FEATURE_MAP.md` updated in the same change as the code they describe.
+- UI verification: any UI or scene change must pass `npm run verify:ui` with captured screenshots and zero console errors under `reports/ui-verification/`. Never claim a UI change works on compile alone.
+- Pre-release gates: pass `/antislop`, `/copyright`, and `deploy-checklist` (Severus Security-First Deployment Gate) before shipping.
+- Model routing: follow `/sgm` before the first edit of a task; use cheaper Go workhorses for boilerplate and reserve reasoning passes for architecture and custom ProseMirror work.
 - Components small and single-purpose. No file over 400 lines without a reason.
 - TypeScript strict, no `any` without a comment.
 - UI copy is warm, calm, and short. No exclamation marks. No guilt.
 - Preserve existing structure and working features. Change only what is necessary.
 - Verify with real command output before claiming a task is done.
-- Journal every change.
+- Journal every change in `JOURNAL.md`.
 
 ## 20. Risks and open questions
 
 Risks:
 
 - Audio licensing and file size. Mitigation: license records, OGG with MP3 fallback, lazy loading.
-- Original pixel art production is the biggest unknown. Mitigation: CSS and gradient placeholder scenes first, art swapped in per scene without code changes.
+- Original pixel art production consistency across six scenes. Mitigation: Option A pipeline (consistent art briefs + deterministic `scripts/pixelize-scenes.mjs` 320x180 16-color Bayer quantization + `verify:ui` visual side-by-side inspection); base plates can be swapped individually without code changes.
 - IndexedDB eviction by the browser. Mitigation: persistent storage request, recovery snapshots, export reminders.
 - Scope creep. Mitigation: the non-goals list and milestones.
 - Living scene becomes distracting. Mitigation: overlay-only, capped opacity change, slow transitions, a settings toggle, and manual review during the M5 pass.
@@ -531,7 +554,7 @@ Risks:
 Open questions:
 
 - Final product name (working title Lantern).
-- Scene art source: commission or generate. References are mood only.
+- Scene art source: resolved in Rev 3 (Option A: generated original 16:9 art quantized to 320x180 16-color lossless WebP base plates plus CSS/SVG Living Scene overlays).
 - Whether comments ship in v1. Current assumption: later.
 - Music channel: which licensed tracks, if any.
 - Living scene tuning: whether 30 wpm is the right target rate for this audience, and whether it should adapt to each writer's typical pace.
