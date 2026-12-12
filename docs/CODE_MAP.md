@@ -1,4 +1,4 @@
-<!-- code-map-sha: 6c797a9d3fbe | commit: fd8b161 -->
+<!-- code-map-sha: e231c5b9dc9f | commit: 4448625 -->
 
 # Code Map (Agent Navigation)
 
@@ -8,7 +8,7 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 ## Summary
 
 - Files indexed: 78
-- Total lines indexed: 17,509
+- Total lines indexed: 17,525
 - Anchor index emitted for files over 300 lines: 27
 
 ### Areas
@@ -32,7 +32,7 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 | `src/components/ui` | 1 | 72 |
 | `src/lib` | 21 | 4,722 |
 | `src/stores` | 7 | 1,817 |
-| `src/styles` | 5 | 1,460 |
+| `src/styles` | 5 | 1,476 |
 | `src/test` | 1 | 6 |
 | `src/types` | 1 | 213 |
 
@@ -199,7 +199,7 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 | `studio.css` | 473 | 3-pane Studio layout, 2-row dark bubble menu, book header, find bar |
 | `editor.css` | 419 | TipTap ProseMirror typography, toolbar, bubble menu, and mode styles |
 | `scenes.css` | 294 | 16-color palettes, SceneStage, Living Scene rules, and ambient motion |
-| `app.css` | 164 | Base layout, typography, accessibility, and responsive primitives |
+| `app.css` | 180 | Base layout, typography, accessibility, and responsive primitives |
 | `tokens.css` | 110 | Lantern soft iOS design tokens (Night, Paper, Typography, Accents) |
 
 ## src/test

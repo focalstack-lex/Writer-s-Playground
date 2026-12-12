@@ -135,3 +135,9 @@ Verification:
 - `npm run map:code:check`: PASS (`6c797a9d3fbe`)
 - `npm run typecheck`, `npm run lint`, `npm test` (92/92), `npm run build`: PASS
 - `npm run verify:ui` (port `5174`): PASS (10/10 checks, 0 console/page errors; evidence in `reports/ui-verification/2026-12-12T13-55-54`).
+
+## [2026-12-12] Fixed Chromium 121+ scrollbar fallback
+
+Empirical root cause: in Chromium 121+, declaring standard `scrollbar-width: thin` disables `::-webkit-scrollbar` and falls back to native Windows arrow scrollbars. Scoped `scrollbar-width` inside `@supports (-moz-appearance: none)` in `src/styles/app.css` so Chrome/Edge render auto-hiding 5px transparent-track WebKit pill scrollbars and scrollbar-free Studio sidebars.
+
+Verification: `npm run map:code` (`e231c5b9dc9f`), `npm run build` (3.09s), and `npm run verify:ui` (10/10 PASS, 0 console/page errors; evidence in `reports/ui-verification/2026-12-12T13-59-53`).
