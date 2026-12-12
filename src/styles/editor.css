@@ -1,0 +1,381 @@
+/* =============================================
+ * editor.css - TipTap ProseMirror typography, toolbar, bubble menu, and mode styles
+ * ============================================= */
+
+.lantern-editor-root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+}
+
+/* Top formatting toolbar */
+.lantern-toolbar-wrap {
+  position: relative;
+  width: 100%;
+  border-bottom: 1px solid var(--border-soft);
+  background-color: var(--bg-surface);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.lantern-toolbar-scroll {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.lantern-toolbar-divider {
+  width: 1px;
+  height: 22px;
+  margin: 0 4px;
+  flex-shrink: 0;
+  background-color: var(--border-soft);
+}
+
+/* Shared toolbar and bubble menu controls */
+.lantern-toolbar-btn,
+.lantern-bubble-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.lantern-toolbar-btn {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 8px;
+  font-size: 0.875rem;
+}
+
+.lantern-bubble-btn {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 6px;
+  font-size: 0.8125rem;
+}
+
+.lantern-toolbar-btn:hover:not(:disabled),
+.lantern-bubble-btn:hover:not(:disabled) {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--border-soft);
+}
+
+.lantern-toolbar-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.lantern-toolbar-btn[data-active="true"],
+.lantern-bubble-btn[data-active="true"] {
+  color: var(--accent-scene);
+  background-color: color-mix(in srgb, var(--accent-scene) 18%, transparent);
+  border-color: color-mix(in srgb, var(--accent-scene) 42%, transparent);
+}
+
+.lantern-toolbar-btn:focus-visible,
+.lantern-bubble-btn:focus-visible,
+.lantern-toolbar-select:focus-visible,
+.lantern-link-input:focus-visible {
+  outline: 2px solid var(--accent-scene);
+  outline-offset: 2px;
+}
+
+.lantern-toolbar-select {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-soft);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.lantern-toolbar-select:hover {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--border-strong);
+}
+
+/* Inline link popover */
+.lantern-link-popover {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--border-soft);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.lantern-link-input {
+  flex: 1 1 200px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-panel);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+}
+
+.lantern-link-input::placeholder {
+  color: var(--text-muted);
+}
+
+.lantern-link-error {
+  width: 100%;
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 0.8125rem;
+  color: var(--accent-scene);
+}
+
+/* Floating selection bubble menu and mobile bottom bar */
+.lantern-bubble-menu,
+.lantern-bubble-mobile-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-panel);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.lantern-bubble-menu {
+  max-width: calc(100vw - 24px);
+  padding: 4px 6px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+}
+
+.lantern-bubble-mobile-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  padding: 6px 10px;
+  border-top: 1px solid var(--border-strong);
+}
+
+.lantern-bubble-mobile-bar .lantern-bubble-btn {
+  min-width: 40px;
+  min-height: 40px;
+}
+
+/* ProseMirror editor canvas and typography */
+.lantern-editor-canvas {
+  width: 100%;
+  margin: 0 auto;
+  max-width: var(--editor-measure);
+  padding: 2rem 1.25rem 6rem;
+}
+
+@media (min-width: 640px) {
+  .lantern-editor-canvas {
+    padding: 2.5rem 2rem 7rem;
+  }
+}
+
+.lantern-editor-canvas .ProseMirror {
+  min-height: 55vh;
+  outline: none;
+  font-family: var(--editor-font);
+  font-size: var(--editor-size);
+  line-height: var(--editor-line-height);
+  color: var(--text-primary);
+  caret-color: var(--accent-scene);
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.lantern-editor-canvas:focus-within {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-scene) 25%, transparent);
+  border-radius: var(--radius-sm);
+}
+
+.lantern-editor-canvas .ProseMirror ::selection {
+  background-color: color-mix(in srgb, var(--accent-scene) 28%, transparent);
+  color: var(--text-primary);
+}
+
+.lantern-editor-canvas .ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--text-muted);
+  opacity: 0.65;
+  font-style: italic;
+}
+
+.lantern-editor-canvas .ProseMirror h1,
+.lantern-editor-canvas .ProseMirror h2,
+.lantern-editor-canvas .ProseMirror h3 {
+  color: var(--text-primary);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  margin-top: 1.5em;
+  margin-bottom: 0.55em;
+}
+
+.lantern-editor-canvas .ProseMirror h1:first-child,
+.lantern-editor-canvas .ProseMirror h2:first-child,
+.lantern-editor-canvas .ProseMirror h3:first-child {
+  margin-top: 0;
+}
+
+.lantern-editor-canvas .ProseMirror h1 { font-size: 1.75em; }
+.lantern-editor-canvas .ProseMirror h2 { font-size: 1.38em; }
+.lantern-editor-canvas .ProseMirror h3 { font-size: 1.15em; }
+
+.lantern-editor-canvas .ProseMirror p {
+  margin-top: 0;
+  margin-bottom: 0.85em;
+}
+
+.lantern-editor-canvas .ProseMirror ul,
+.lantern-editor-canvas .ProseMirror ol {
+  margin: 0.5em 0 1em;
+  padding-left: 1.5em;
+}
+
+.lantern-editor-canvas .ProseMirror ul { list-style-type: disc; }
+.lantern-editor-canvas .ProseMirror ol { list-style-type: decimal; }
+.lantern-editor-canvas .ProseMirror li,
+.lantern-editor-canvas .ProseMirror li > p { margin-bottom: 0.25em; }
+
+.lantern-editor-canvas .ProseMirror blockquote {
+  margin: 1.25em 0;
+  padding: 0.25em 0 0.25em 1.15em;
+  border-left: 3px solid var(--accent-scene);
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.lantern-editor-canvas .ProseMirror code {
+  font-family: var(--font-editor-courier);
+  font-size: 0.9em;
+  padding: 0.1em 0.35em;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-soft);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.lantern-editor-canvas .ProseMirror pre {
+  margin: 1.25em 0;
+  padding: 1em 1.15em;
+  overflow-x: auto;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-soft);
+  background-color: var(--bg-surface);
+  font-family: var(--font-editor-courier);
+  font-size: 0.9em;
+  line-height: 1.55;
+}
+
+.lantern-editor-canvas .ProseMirror pre code {
+  padding: 0;
+  border: none;
+  background-color: transparent;
+}
+
+.lantern-editor-canvas .ProseMirror a {
+  color: var(--accent-scene);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.lantern-editor-canvas .ProseMirror a:hover { opacity: 0.85; }
+
+.lantern-editor-canvas .ProseMirror mark {
+  background-color: color-mix(in srgb, var(--accent-scene) 24%, transparent);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0.05em 0.15em;
+}
+
+/* Horizontal rule and fiction mode scene break ornament */
+.lantern-editor-canvas .ProseMirror hr {
+  border: none;
+  border-top: 1px solid var(--border-strong);
+  margin: 2rem auto;
+  width: 45%;
+}
+
+.lantern-editor-root[data-mode="fiction"] .ProseMirror hr {
+  border: none;
+  width: 100%;
+  height: auto;
+  margin: 2.25rem 0;
+  text-align: center;
+  overflow: visible;
+}
+
+.lantern-editor-root[data-mode="fiction"] .ProseMirror hr::after {
+  content: "*  *  *";
+  display: inline-block;
+  color: var(--accent-scene);
+  letter-spacing: 0.45em;
+  font-size: 1rem;
+  line-height: 1;
+  padding-left: 0.45em;
+}
+
+/* Poem mode preserves whitespace, indentation, and line breaks */
+.lantern-editor-root[data-mode="poem"] .ProseMirror {
+  white-space: pre-wrap;
+  tab-size: 4;
+  text-align: left;
+}
+
+.lantern-editor-root[data-mode="poem"] .ProseMirror p {
+  margin-bottom: 0.4em;
+  text-align: left;
+}
+
+/* Screenplay mode monospace override */
+.lantern-editor-root[data-mode="screenplay"] .ProseMirror {
+  font-family: var(--font-editor-courier);
+}
+
+@media print {
+  .lantern-toolbar-wrap,
+  .lantern-bubble-menu,
+  .lantern-bubble-mobile-bar {
+    display: none !important;
+  }
+
+  .lantern-editor-canvas {
+    padding: 0;
+    max-width: 100%;
+  }
+}

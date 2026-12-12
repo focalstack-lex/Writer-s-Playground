@@ -38,3 +38,20 @@ Verification:
 - `npm test`: PASS (1 file, 4/4 tests)
 - `npm run build`: PASS (2.03s)
 - `npm run verify:ui`: PASS (8/8 checks across 1440x900, 1280x720, 390x844, Night/Paper, scene switcher, mobile drawer, reduced motion, zero console/page errors; evidence in `reports/ui-verification/2026-12-12T12-30-55`).
+
+## [2026-12-12] Wave 1 integrated (Editor core, Data and Trust, Option A Scenes, Settings)
+
+Integrated all 5 parallel Wave 1 agents cleanly into `src/app/App.tsx`:
+
+- Pixel Art + Atmosphere: 6 original 16:9 Nano Banana plates (`1344x756`) quantized via `scripts/pixelize-scenes.mjs` to `320x180` <=16-color Bayer-dithered lossless WebPs (7.48 KB to 14.35 KB) plus `160x90` thumbnails (2.22 KB to 3.89 KB), rendered via `SceneStage`, `ScenePicker` (zero floating pills), 6 Living Scene SVG/CSS overlays, `src/styles/scenes.css`, `docs/scenes.md`, and `docs/licenses/art.md`.
+- Editor Core: TipTap `LanternEditor`, Google Docs-style `EditorToolbar`, Reedsy-style `EditorBubbleMenu`, markdown shortcuts, `***` fiction scene breaks, 800ms debounce / 2000ms max-wait autosave with `visibilitychange` and `pagehide` flush, and `src/lib/wordCount.ts`.
+- Data and Trust: `useDocuments` store, tiered snapshot retention (`snapshots.ts`), `VersionHistoryDrawer` with reversible restore, `LibraryView`, 30-day soft-delete `TrashView`, `BackupReminder`, `.md`/`.txt` boundary-validated import (`import.ts`), `.md`/`.txt`/`.html`/PDF export (`export.ts`), `.lantern` full backup/restore with merge conflict snapshots (`backup.ts`), and `RestoreBackupModal`.
+- Settings and Onboarding: `useSettings` store with Night (0.65) and Paper (0.80) panel opacity floors, `SettingsDrawer` (with typed `"CLEAR"` guard), and skippable `OnboardingCard`.
+
+Verification:
+- `npm run map:code:check`: PASS (`45eb7bfb5f09`)
+- `npm run typecheck`: PASS
+- `npm run lint`: PASS (all `lantern/*` invariants clean)
+- `npm test`: PASS (5 files, 39/39 tests)
+- `npm run build`: PASS (4.52s)
+- `npm run verify:ui`: PASS (12/12 checks across 1440x900, 1280x720, 390x844, quantized 320x180 WebP and 6 160x90 thumbs verified loaded, reload persistence verified, Night/Paper + drawers + zero console/page errors; evidence in `reports/ui-verification/2026-12-12T12-43-51`).

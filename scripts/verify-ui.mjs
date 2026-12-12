@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // =============================================
-// verify-ui.mjs - Lantern Playwright UI Verification Drive
+// verify-ui.mjs - Lantern Playwright UI Verification Drive (Wave 1+)
 // =============================================
 // Implements the Severus 5-part UI verification contract:
 //   1. Launch: start Vite on 127.0.0.1:5173 (--strictPort)
@@ -25,7 +25,7 @@ const HOST = "127.0.0.1";
 const PORT = 5173;
 const BASE_URL = `http://${HOST}:${PORT}`;
 const READY_TIMEOUT_MS = 45_000;
-const STEP_TIMEOUT_MS = 8_000;
+const STEP_TIMEOUT_MS = 10_000;
 const HEADED = process.argv.includes("--headed");
 
 const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
@@ -51,7 +51,7 @@ async function isPortAlreadyListening() {
     const res = await fetch(BASE_URL, { signal: AbortSignal.timeout(1500) });
     return res.ok;
   } catch {
-    // Expected when the port is free before launch.
+    // Expected when port is free before launch.
     return false;
   }
 }
@@ -114,77 +114,124 @@ async function drive(browser) {
     pageErrors.push("renderer crashed");
   });
   page.on("console", (msg) => {
-    const line = `[${msg.type()}] ${msg.text()}`;
-    consoleLines.push(line);
+    consoleLines.push(`[${msg.type()}] ${msg.text()}`);
     if (msg.type() === "error") consoleErrors.push(msg.text());
   });
   page.on("pageerror", (err) => {
     pageErrors.push(err.message);
   });
 
-  // 1. Desktop shell renders in Night theme
+  // 1. Desktop first-run renders write-first editor + quantized 320x180 WebP scene plate
   await page.goto(BASE_URL, { waitUntil: "domcontentloaded" });
-  await page.waitForSelector('[data-testid="lantern-shell"]', { timeout: STEP_TIMEOUT_MS });
-  const topbarVisible = await page.locator('[data-testid="lantern-topbar"]').isVisible();
-  const panelVisible = await page.locator('[data-testid="writing-panel"]').isVisible();
+  await page.waitForSelector('[data-testid="lantern-editor"]', { timeout: STEP_TIMEOUT_MS });
+  await sleep(400);
+  const sceneImgLoaded = await page.evaluate(() => {
+    const img = document.querySelector('[data-testid="scene-stage"] img');
+    return Boolean(img && img.complete && img.naturalWidth === 320 && img.naturalHeight === 180);
+  });
   const desktopNoOverflow = await hasNoHorizontalOverflow(page);
-  await page.screenshot({ path: join(EVIDENCE_DIR, "01-desktop-night.png") });
+  await page.screenshot({ path: join(EVIDENCE_DIR, "01-desktop-night-ember-cabin.png") });
   record(
-    "Desktop (1440x900) shell renders with zero overflow",
-    topbarVisible && panelVisible && desktopNoOverflow,
-    `topbar=${topbarVisible} panel=${panelVisible} noOverflow=${desktopNoOverflow}`,
+    "Desktop (1440x900) loads TipTap editor and 320x180 WebP scene",
+    sceneImgLoaded && desktopNoOverflow,
+    `sceneImg320x180=${sceneImgLoaded} noOverflow=${desktopNoOverflow}`,
   );
 
-  // 2. Typing updates word count
-  const editor = page.locator('[data-testid="editor-surface"]');
-  await editor.fill("A warm lamp in the quiet woods.");
+  // 2. Dismiss onboarding card cleanly if visible
+  const onboarding = page.locator('[data-testid="onboarding-card"]');
+  if (await onboarding.isVisible()) {
+    await onboarding.getByRole("button", { name: "Skip" }).click();
+    await sleep(150);
+  }
+  const onboardingClosed = !(await onboarding.isVisible());
+  record("Onboarding card dismisses cleanly", onboardingClosed);
+
+  // 3. Type in TipTap editor, verify word count and reload persistence (IndexedDB autosave)
+  const proseMirror = page.locator('[data-testid="editor-content"] .ProseMirror');
+  await proseMirror.click();
+  await proseMirror.type("A warm lantern glows in the quiet pine clearing.");
+  await sleep(1100); // > 800ms autosave debounce
   const wordCountText = (await page.locator('[data-testid="word-count"]').textContent()) ?? "";
   record(
-    "Typing updates live word count",
-    wordCountText.trim() === "7 words",
+    "TipTap typing updates live word count",
+    wordCountText.trim() === "9 words",
     `text="${wordCountText.trim()}"`,
   );
 
-  // 3. Scene switch + Paper theme toggle
-  await page.locator('[data-testid="scene-select"]').selectOption("night-forest");
-  await page.locator('[data-testid="theme-toggle"]').click();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForSelector('[data-testid="library-view"]', { timeout: STEP_TIMEOUT_MS });
+  const savedCardVisible = await page.locator('[data-testid="library-view"]').getByText("9 words").first().isVisible();
+  await page.screenshot({ path: join(EVIDENCE_DIR, "02-library-after-reload.png") });
+  record("Autosaved document survives reload in Library", savedCardVisible);
+
+  // Re-open the saved document
+  await page.locator('[data-testid="library-view"]').getByText("Untitled").first().click();
+  await page.waitForSelector('[data-testid="lantern-editor"]', { timeout: STEP_TIMEOUT_MS });
+  const reloadedText = (await page.locator('[data-testid="editor-content"] .ProseMirror').textContent()) ?? "";
+  record("Reopened document restores exact typed prose", reloadedText.includes("warm lantern glows"));
+
+  // 4. ScenePicker opens with 6 loaded thumbnails and switches to Night Forest + Paper theme
+  await page.locator('[data-testid="scene-picker-toggle"]').click();
+  await page.waitForSelector('[data-testid="scene-picker"]', { timeout: STEP_TIMEOUT_MS });
   await sleep(250);
+  const thumbCount = await page.evaluate(() => {
+    const imgs = [...document.querySelectorAll('[data-testid="scene-picker"] img')];
+    return imgs.filter((img) => img.complete && img.naturalWidth === 160).length;
+  });
+  await page.screenshot({ path: join(EVIDENCE_DIR, "03-scene-picker.png") });
+  await page.locator('[data-testid="scene-picker"]').getByText("Night Forest").click();
+  await page.keyboard.press("Escape");
+  await page.locator('[data-testid="theme-toggle"]').click();
+  await sleep(300);
   const activeTheme = await page.evaluate(() => document.documentElement.dataset.theme);
   const activeScene = await page.evaluate(() => document.documentElement.dataset.scene);
-  await page.screenshot({ path: join(EVIDENCE_DIR, "02-desktop-paper-forest.png") });
+  await page.screenshot({ path: join(EVIDENCE_DIR, "04-desktop-paper-night-forest.png") });
   record(
-    "Scene switcher and Paper theme toggle update document state",
-    activeTheme === "paper" && activeScene === "night-forest",
-    `theme=${activeTheme} scene=${activeScene}`,
+    "ScenePicker loads all 6 160x90 thumbs and switches scene + Paper theme",
+    thumbCount === 6 && activeTheme === "paper" && activeScene === "night-forest",
+    `thumbs=${thumbCount} theme=${activeTheme} scene=${activeScene}`,
   );
 
-  // 4. Laptop viewport (1280x720)
+  // 5. Settings drawer and Version history drawer open cleanly
+  await page.locator('[data-testid="settings-toggle"]').click();
+  const settingsVisible = await page.locator('[data-testid="settings-drawer"]').isVisible();
+  await page.screenshot({ path: join(EVIDENCE_DIR, "05-settings-drawer.png") });
+  await page.keyboard.press("Escape");
+  await sleep(150);
+
+  await page.locator('[data-testid="history-toggle"]').click();
+  const historyVisible = await page.locator('[data-testid="version-history-drawer"]').isVisible();
+  await page.keyboard.press("Escape");
+  record(
+    "Settings drawer and Version history drawer open and close cleanly",
+    settingsVisible && historyVisible,
+    `settings=${settingsVisible} history=${historyVisible}`,
+  );
+
+  // 6. Laptop (1280x720) and Mobile (390x844) responsiveness
   await page.setViewportSize({ width: 1280, height: 720 });
   await sleep(150);
   const laptopNoOverflow = await hasNoHorizontalOverflow(page);
-  await page.screenshot({ path: join(EVIDENCE_DIR, "03-laptop-1280x720.png") });
-  record("Laptop (1280x720) layout stays within viewport", laptopNoOverflow);
+  await page.screenshot({ path: join(EVIDENCE_DIR, "06-laptop-1280x720.png") });
+  record("Laptop (1280x720) has zero horizontal overflow", laptopNoOverflow);
 
-  // 5. Mobile viewport (390x844) + collapsible drawer
   await page.setViewportSize({ width: 390, height: 844 });
   await sleep(150);
   await page.locator('[data-testid="mobile-menu-toggle"]').click();
   const drawerVisible = await page.locator('[data-testid="mobile-drawer"]').isVisible();
   const mobileNoOverflow = await hasNoHorizontalOverflow(page);
-  await page.screenshot({ path: join(EVIDENCE_DIR, "04-mobile-390x844.png") });
+  await page.screenshot({ path: join(EVIDENCE_DIR, "07-mobile-390x844.png") });
   record(
-    "Mobile (390x844) drawer opens with zero overflow",
+    "Mobile (390x844) drawer opens with zero horizontal overflow",
     drawerVisible && mobileNoOverflow,
     `drawer=${drawerVisible} noOverflow=${mobileNoOverflow}`,
   );
 
-  // 6. Reduced motion check
+  // 7. Reduced motion + zero console/page errors
   await page.emulateMedia({ reducedMotion: "reduce" });
   await sleep(100);
-  const stillVisible = await page.locator('[data-testid="writing-panel"]').isVisible();
-  record("Reduced motion keeps writing surface usable", stillVisible);
-
-  // 7. Zero console/page errors
+  const editorStillVisible = await page.locator('[data-testid="lantern-editor"]').isVisible();
+  record("Reduced motion keeps editor usable", editorStillVisible);
   record(
     "Zero console errors and uncaught page errors",
     consoleErrors.length === 0 && pageErrors.length === 0,
@@ -197,7 +244,6 @@ async function drive(browser) {
 async function main() {
   mkdirSync(EVIDENCE_DIR, { recursive: true });
 
-  // Doctor: check port is not already busy
   if (await isPortAlreadyListening()) {
     record("Doctor: port 5173 is free before launch", false, "Port 5173 is already in use");
     process.exit(1);

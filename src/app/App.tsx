@@ -1,8 +1,10 @@
 // =============================================
-// App.tsx - Lantern M0 application shell
+// App.tsx - Lantern Wave 1 integrated application shell
 // =============================================
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ArrowLeft,
+  Download,
   Flame,
   History,
   Menu,
@@ -14,61 +16,255 @@ import {
   VolumeX,
   X,
 } from "@/components/ui/icons";
-import { SCENES, getSceneById } from "@/lib/scenes";
+import { LanternEditor, type LanternEditorSavePayload } from "@/components/editor/LanternEditor";
+import { VersionHistoryDrawer } from "@/components/history/VersionHistoryDrawer";
+import { LibraryView } from "@/components/library/LibraryView";
+import { OnboardingCard } from "@/components/onboarding/OnboardingCard";
+import { ScenePicker } from "@/components/scenes/ScenePicker";
+import { SceneStage } from "@/components/scenes/SceneStage";
+import { RestoreBackupModal } from "@/components/settings/RestoreBackupModal";
+import { SettingsDrawer } from "@/components/settings/SettingsDrawer";
+import {
+  downloadFullBackup,
+  restoreBackup,
+  shouldShowBackupReminder,
+  validateBackupText,
+  type BackupSummary,
+} from "@/lib/backup";
+import { db } from "@/lib/db";
+import { exportDoc } from "@/lib/export";
+import { getSceneById } from "@/lib/scenes";
+import { useDocuments } from "@/stores/useDocuments";
+import { useSettings } from "@/stores/useSettings";
 import {
   DEFAULT_SETTINGS,
-  clampPanelOpacity,
-  type SceneId,
-  type ThemeMode,
+  type BackupPayload,
+  type Doc,
+  type WritingMode,
 } from "@/types/lantern";
 
-export function App() {
-  const [themeMode, setThemeMode] = useState<ThemeMode>(DEFAULT_SETTINGS.themeMode);
-  const [sceneId, setSceneId] = useState<SceneId>(DEFAULT_SETTINGS.sceneId);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [draftTitle, setDraftTitle] = useState("Untitled");
-  const [draftText, setDraftText] = useState("");
+type ViewMode = "editor" | "library";
+const SNAPSHOT_INTERVAL_MS = 5 * 60 * 1000;
+const SNAPSHOT_CHANGE_THRESHOLD = 100;
 
-  const activeScene = getSceneById(sceneId);
-  const wordCount = draftText.trim() ? draftText.trim().split(/\s+/).length : 0;
+export function App() {
+  const settings = useSettings((s) => s.settings);
+  const settingsLoaded = useSettings((s) => s.loaded);
+  const loadSettingsStore = useSettings((s) => s.load);
+  const setThemeMode = useSettings((s) => s.setThemeMode);
+  const setSceneId = useSettings((s) => s.setSceneId);
+  const markBackupCompleted = useSettings((s) => s.markBackupCompleted);
+  const dismissBackupReminder = useSettings((s) => s.dismissBackupReminder);
+  const dismissOnboarding = useSettings((s) => s.dismissOnboarding);
+  const replaceSettings = useSettings((s) => s.replaceSettings);
+
+  const docs = useDocuments((s) => s.docs);
+  const trashedDocs = useDocuments((s) => s.trashedDocs);
+  const activeDocId = useDocuments((s) => s.activeDocId);
+  const docsLoaded = useDocuments((s) => s.loaded);
+  const loadAllDocs = useDocuments((s) => s.loadAll);
+  const createDoc = useDocuments((s) => s.createDoc);
+  const setActiveDoc = useDocuments((s) => s.setActiveDoc);
+  const saveDocContent = useDocuments((s) => s.saveDocContent);
+  const renameDoc = useDocuments((s) => s.renameDoc);
+  const takeSnapshot = useDocuments((s) => s.takeSnapshot);
+
+  const [view, setView] = useState<ViewMode>("editor");
+  const [saveStatus, setSaveStatus] = useState<"saved" | "saving">("saved");
+  const [liveWords, setLiveWords] = useState(0);
+  const [editorResetKey, setEditorResetKey] = useState(0);
+  const [scenePickerOpen, setScenePickerOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [statusNote, setStatusNote] = useState<string | null>(null);
+  const [restoreState, setRestoreState] = useState<{
+    payload: BackupPayload | null;
+    summary: BackupSummary | null;
+    error: string | null;
+  }>({ payload: null, summary: null, error: null });
+
+  const bootHandledRef = useRef(false);
+  const changesSinceSnapshotRef = useRef(0);
+  const lastSnapshotTimeRef = useRef(Date.now());
+
+  const activeDoc = docs.find((doc) => doc.id === activeDocId) ?? null;
+  const activeScene = getSceneById(settings.sceneId);
 
   useEffect(() => {
-    const root = document.documentElement;
-    root.dataset.theme = themeMode;
-    root.dataset.scene = sceneId;
-    root.style.setProperty(
-      "--panel-opacity",
-      String(clampPanelOpacity(themeMode === "paper" ? 0.9 : 0.76, themeMode)),
-    );
-  }, [themeMode, sceneId]);
+    void loadSettingsStore();
+    void loadAllDocs();
+  }, [loadSettingsStore, loadAllDocs]);
+
+  // Write-first onboarding: first-time visitor with zero docs lands straight in a blank page.
+  useEffect(() => {
+    if (!docsLoaded || !settingsLoaded || bootHandledRef.current) return;
+    bootHandledRef.current = true;
+    if (docs.length === 0 && trashedDocs.length === 0) {
+      void createDoc("essay", { title: "Untitled", blank: true }).then((doc) => {
+        setActiveDoc(doc.id);
+        setLiveWords(doc.wordCount);
+        setView("editor");
+      });
+    } else if (docs.length > 0 && !activeDocId) {
+      setView("library");
+    }
+  }, [docsLoaded, settingsLoaded, docs.length, trashedDocs.length, activeDocId, createDoc, setActiveDoc]);
+
+  useEffect(() => {
+    if (activeDoc) setLiveWords(activeDoc.wordCount);
+  }, [activeDoc]);
+
+  const showNotice = useCallback((message: string) => {
+    setStatusNote(message);
+    window.setTimeout(() => {
+      setStatusNote((prev) => (prev === message ? null : prev));
+    }, 3500);
+  }, []);
+
+  const handleOpenDoc = useCallback(
+    (id: string) => {
+      setActiveDoc(id);
+      const found = docs.find((d) => d.id === id);
+      setLiveWords(found?.wordCount ?? 0);
+      changesSinceSnapshotRef.current = 0;
+      lastSnapshotTimeRef.current = Date.now();
+      setView("editor");
+      setMobileMenuOpen(false);
+    },
+    [docs, setActiveDoc],
+  );
+
+  const handleNewDoc = useCallback(
+    async (mode: WritingMode, blank = false) => {
+      const created = await createDoc(mode, { blank });
+      setActiveDoc(created.id);
+      setLiveWords(created.wordCount);
+      changesSinceSnapshotRef.current = 0;
+      lastSnapshotTimeRef.current = Date.now();
+      setView("editor");
+    },
+    [createDoc, setActiveDoc],
+  );
+
+  const handleBackToLibrary = useCallback(async () => {
+    if (activeDoc && changesSinceSnapshotRef.current > 0) {
+      await takeSnapshot(activeDoc.id, "editor-close");
+      changesSinceSnapshotRef.current = 0;
+    }
+    setExportMenuOpen(false);
+    setView("library");
+  }, [activeDoc, takeSnapshot]);
+
+  const handleEditorSave = useCallback(
+    async (payload: LanternEditorSavePayload) => {
+      if (!activeDocId) return;
+      await saveDocContent(activeDocId, payload);
+      changesSinceSnapshotRef.current += 1;
+      const elapsed = Date.now() - lastSnapshotTimeRef.current;
+      if (
+        changesSinceSnapshotRef.current >= SNAPSHOT_CHANGE_THRESHOLD ||
+        elapsed >= SNAPSHOT_INTERVAL_MS
+      ) {
+        await takeSnapshot(activeDocId, "interval");
+        changesSinceSnapshotRef.current = 0;
+        lastSnapshotTimeRef.current = Date.now();
+      }
+    },
+    [activeDocId, saveDocContent, takeSnapshot],
+  );
+
+  const handleVersionRestored = useCallback(
+    (restored: Doc) => {
+      setLiveWords(restored.wordCount);
+      setEditorResetKey((k) => k + 1);
+      setHistoryOpen(false);
+      showNotice("Version restored.");
+    },
+    [showNotice],
+  );
+
+  const handleBackupEverything = useCallback(async () => {
+    await downloadFullBackup(true);
+    await markBackupCompleted(Date.now());
+    showNotice("Backup saved.");
+  }, [markBackupCompleted, showNotice]);
+
+  const handleRestoreFile = useCallback((file: File) => {
+    void file.text().then((raw) => {
+      const parsed = validateBackupText(raw);
+      if (!parsed.ok) {
+        setRestoreState({ payload: null, summary: null, error: parsed.error });
+      } else {
+        setRestoreState({ payload: parsed.payload, summary: parsed.summary, error: null });
+      }
+    });
+  }, []);
+
+  const handleConfirmRestore = useCallback(
+    async (mode: "merge" | "replace") => {
+      if (!restoreState.payload) return;
+      if (mode === "replace") {
+        await downloadFullBackup(true);
+      }
+      await restoreBackup(restoreState.payload, mode);
+      await loadAllDocs();
+      await loadSettingsStore();
+      setEditorResetKey((k) => k + 1);
+      setRestoreState({ payload: null, summary: null, error: null });
+      showNotice(mode === "merge" ? "Backup merged." : "Backup restored.");
+    },
+    [restoreState.payload, loadAllDocs, loadSettingsStore, showNotice],
+  );
+
+  const handleExportAll = useCallback(async () => {
+    await downloadFullBackup(true);
+    showNotice("Exported all local documents.");
+  }, [showNotice]);
+
+  const handleClearAllData = useCallback(async () => {
+    await db.transaction("rw", db.docs, db.projects, db.snapshots, db.settings, async () => {
+      await db.docs.clear();
+      await db.projects.clear();
+      await db.snapshots.clear();
+      await db.settings.clear();
+    });
+    await replaceSettings(structuredClone(DEFAULT_SETTINGS));
+    await loadAllDocs();
+    setActiveDoc(null);
+    setView("library");
+    setSettingsOpen(false);
+    showNotice("All local data cleared.");
+  }, [replaceSettings, loadAllDocs, setActiveDoc, showNotice]);
 
   const toggleTheme = () => {
-    setThemeMode((current) => (current === "night" ? "paper" : "night"));
+    void setThemeMode(settings.themeMode === "night" ? "paper" : "night");
   };
+
+  const showOnboarding = settingsLoaded && !settings.onboardingDismissed && view === "editor";
+  const showBackupBanner = settingsLoaded && shouldShowBackupReminder(settings);
 
   return (
     <div
       className="relative flex min-h-full flex-col"
       data-testid="lantern-shell"
-      data-theme={themeMode}
-      data-scene={sceneId}
+      data-theme={settings.themeMode}
+      data-scene={settings.sceneId}
     >
-      {/* Background stage (replaced by SceneStage + Option A WebP base plates in Wave 1) */}
-      <div
-        className="lantern-scene-stage lantern-no-print"
-        data-scene={sceneId}
-        aria-hidden="true"
-      >
-        <div className="lantern-scene-glow" />
-        <div className="lantern-scene-scrim" />
-      </div>
+      <SceneStage
+        sceneId={settings.sceneId}
+        size="full"
+        themeMode={settings.themeMode}
+        livingEnabled={settings.livingScene}
+      />
 
       {/* Slim top bar */}
       <header
-        className="lantern-chrome lantern-no-print relative z-20 flex items-center justify-between gap-3 border-b px-4 py-2 sm:px-6"
+        className="lantern-chrome lantern-no-print relative z-20 flex items-center justify-between gap-2 border-b px-3 py-2 sm:px-6"
         data-testid="lantern-topbar"
       >
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <button
             type="button"
             className="lantern-icon-btn md:hidden"
@@ -80,82 +276,143 @@ export function App() {
             {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
 
-          <div className="flex items-center gap-2">
-            <Flame size={18} style={{ color: "var(--accent-scene)" }} aria-hidden="true" />
-            <span className="lantern-brand text-lg tracking-wide">Lantern</span>
-          </div>
+          {view === "editor" ? (
+            <button
+              type="button"
+              className="lantern-icon-btn"
+              onClick={() => void handleBackToLibrary()}
+              aria-label="Back to library"
+              data-testid="back-to-library"
+            >
+              <ArrowLeft size={17} />
+            </button>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Flame size={18} style={{ color: "var(--accent-scene)" }} aria-hidden="true" />
+              <span className="lantern-brand text-lg tracking-wide">Lantern</span>
+            </div>
+          )}
 
-          <label className="sr-only" htmlFor="lantern-doc-title">
-            Document title
-          </label>
-          <input
-            id="lantern-doc-title"
-            type="text"
-            value={draftTitle}
-            onChange={(event) => setDraftTitle(event.target.value)}
-            aria-label="Document title"
-            className="min-w-0 max-w-[14rem] truncate rounded border border-transparent bg-transparent px-2 py-1 text-sm focus:border-[var(--border-strong)] focus:outline-none sm:max-w-xs"
-            style={{ color: "var(--text-primary)" }}
-          />
-          <span
-            className="hidden text-xs sm:inline"
-            style={{ color: "var(--text-muted)" }}
-            data-testid="save-status"
-          >
-            Ready
-          </span>
+          {view === "editor" && activeDoc && (
+            <>
+              <label className="sr-only" htmlFor="lantern-doc-title">
+                Document title
+              </label>
+              <input
+                id="lantern-doc-title"
+                type="text"
+                value={activeDoc.title}
+                onChange={(e) => void renameDoc(activeDoc.id, e.target.value)}
+                aria-label="Document title"
+                className="min-w-0 max-w-[11rem] truncate rounded border border-transparent bg-transparent px-2 py-1 text-sm font-medium focus:border-[var(--border-strong)] focus:outline-none sm:max-w-xs"
+                style={{ color: "var(--text-primary)" }}
+              />
+              <span
+                className="hidden items-center gap-1.5 text-xs sm:inline-flex"
+                style={{ color: "var(--text-muted)" }}
+                data-testid="save-status"
+              >
+                <span
+                  className="inline-block h-1.5 w-1.5 rounded-full"
+                  style={{
+                    backgroundColor:
+                      saveStatus === "saving" ? "var(--accent-scene)" : "var(--text-muted)",
+                  }}
+                />
+                {saveStatus === "saving" ? "Saving" : "Saved"}
+              </span>
+            </>
+          )}
+
+          {statusNote && (
+            <span className="hidden text-xs lg:inline" style={{ color: "var(--accent-scene)" }}>
+              {statusNote}
+            </span>
+          )}
         </div>
 
         <nav aria-label="Workspace controls" className="hidden items-center gap-1 md:flex">
-          <label className="sr-only" htmlFor="scene-select">
-            Scene mood
-          </label>
-          <div className="flex items-center gap-1.5 rounded px-2 py-1">
-            <Palette size={15} style={{ color: "var(--accent-scene)" }} aria-hidden="true" />
-            <select
-              id="scene-select"
-              value={sceneId}
-              onChange={(event) => setSceneId(event.target.value as SceneId)}
-              data-testid="scene-select"
-              className="min-h-[36px] rounded border bg-transparent px-2 py-1 text-xs"
-              style={{
-                borderColor: "var(--border-soft)",
-                color: "var(--text-primary)",
-                backgroundColor: "var(--bg-surface)",
-              }}
-            >
-              {SCENES.map((scene) => (
-                <option key={scene.id} value={scene.id}>
-                  {scene.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          {view === "editor" && activeDoc && (
+            <div className="relative">
+              <button
+                type="button"
+                className="lantern-icon-btn"
+                onClick={() => setExportMenuOpen((open) => !open)}
+                aria-label="Export document"
+                aria-expanded={exportMenuOpen}
+                data-testid="export-menu-toggle"
+              >
+                <Download size={17} />
+              </button>
+              {exportMenuOpen && (
+                <div
+                  className="lantern-chrome absolute right-0 top-11 z-30 w-44 rounded-lg border p-1 shadow-lg"
+                  style={{ borderColor: "var(--border-soft)" }}
+                  data-testid="export-menu"
+                >
+                  {(
+                    [
+                      ["md", "Markdown (.md)"],
+                      ["txt", "Plain text (.txt)"],
+                      ["html", "HTML (.html)"],
+                      ["pdf", "Print / PDF"],
+                    ] as const
+                  ).map(([fmt, label]) => (
+                    <button
+                      key={fmt}
+                      type="button"
+                      onClick={() => {
+                        setExportMenuOpen(false);
+                        void exportDoc(activeDoc, fmt, settings.themeMode);
+                      }}
+                      className="flex min-h-[38px] w-full items-center rounded px-3 text-left text-xs hover:bg-[var(--bg-surface-hover)]"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          <button
+            type="button"
+            className="lantern-icon-btn"
+            onClick={() => setScenePickerOpen(true)}
+            aria-label="Choose scene"
+            title={`Scene: ${activeScene.name}`}
+            data-testid="scene-picker-toggle"
+          >
+            <Palette size={17} style={{ color: "var(--accent-scene)" }} />
+          </button>
 
           <button
             type="button"
             className="lantern-icon-btn"
             onClick={toggleTheme}
-            aria-label={themeMode === "night" ? "Switch to paper theme" : "Switch to night theme"}
+            aria-label={settings.themeMode === "night" ? "Switch to paper theme" : "Switch to night theme"}
             data-testid="theme-toggle"
           >
-            {themeMode === "night" ? <Sun size={17} /> : <Moon size={17} />}
+            {settings.themeMode === "night" ? <Sun size={17} /> : <Moon size={17} />}
           </button>
 
-          <button
-            type="button"
-            className="lantern-icon-btn"
-            aria-label="Version history"
-            title="Version history"
-          >
-            <History size={17} />
-          </button>
+          {view === "editor" && activeDoc && (
+            <button
+              type="button"
+              className="lantern-icon-btn"
+              onClick={() => setHistoryOpen(true)}
+              aria-label="Version history"
+              data-testid="history-toggle"
+            >
+              <History size={17} />
+            </button>
+          )}
 
           <button
             type="button"
             className="lantern-icon-btn"
             aria-label="Sound muted"
-            title="Sound muted"
+            title="Sound controls arrive in Wave 2"
           >
             <VolumeX size={17} />
           </button>
@@ -163,81 +420,117 @@ export function App() {
           <button
             type="button"
             className="lantern-icon-btn"
+            onClick={() => setSettingsOpen(true)}
             aria-label="Settings"
-            title="Settings"
+            data-testid="settings-toggle"
           >
             <SettingsIcon size={17} />
           </button>
         </nav>
       </header>
 
-      {/* Collapsible mobile menu */}
+      {/* Collapsible mobile drawer */}
       {mobileMenuOpen && (
         <div
-          className="lantern-chrome lantern-no-print relative z-20 flex flex-col gap-3 border-b p-4 md:hidden"
+          className="lantern-chrome lantern-no-print relative z-20 flex flex-col gap-2 border-b p-4 md:hidden"
           data-testid="mobile-drawer"
         >
-          <div className="flex items-center justify-between gap-3">
-            <label htmlFor="mobile-scene-select" className="text-xs" style={{ color: "var(--text-muted)" }}>
-              Scene mood
-            </label>
-            <select
-              id="mobile-scene-select"
-              value={sceneId}
-              onChange={(event) => setSceneId(event.target.value as SceneId)}
-              className="min-h-[40px] rounded border px-3 py-1.5 text-sm"
-              style={{
-                borderColor: "var(--border-soft)",
-                color: "var(--text-primary)",
-                backgroundColor: "var(--bg-surface)",
-              }}
-            >
-              {SCENES.map((scene) => (
-                <option key={scene.id} value={scene.id}>
-                  {scene.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setScenePickerOpen(true);
+            }}
+            className="flex min-h-[44px] w-full items-center justify-between rounded-lg border px-4 text-sm"
+            style={{ borderColor: "var(--border-soft)" }}
+          >
+            <span>Scene: {activeScene.name}</span>
+            <Palette size={16} style={{ color: "var(--accent-scene)" }} />
+          </button>
           <button
             type="button"
             onClick={toggleTheme}
-            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded border px-4 py-2 text-sm"
-            style={{
-              borderColor: "var(--border-soft)",
-              color: "var(--text-primary)",
-            }}
+            className="flex min-h-[44px] w-full items-center justify-between rounded-lg border px-4 text-sm"
+            style={{ borderColor: "var(--border-soft)" }}
           >
-            {themeMode === "night" ? <Sun size={16} /> : <Moon size={16} />}
-            <span>{themeMode === "night" ? "Switch to paper theme" : "Switch to night theme"}</span>
+            <span>{settings.themeMode === "night" ? "Switch to paper theme" : "Switch to night theme"}</span>
+            {settings.themeMode === "night" ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
+          {view === "editor" && activeDoc && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setHistoryOpen(true);
+              }}
+              className="flex min-h-[44px] w-full items-center justify-between rounded-lg border px-4 text-sm"
+              style={{ borderColor: "var(--border-soft)" }}
+            >
+              <span>Version history</span>
+              <History size={16} />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setSettingsOpen(true);
+            }}
+            className="flex min-h-[44px] w-full items-center justify-between rounded-lg border px-4 text-sm"
+            style={{ borderColor: "var(--border-soft)" }}
+          >
+            <span>Settings</span>
+            <SettingsIcon size={16} />
           </button>
         </div>
       )}
 
-      {/* Centered writing surface */}
-      <main className="relative z-10 flex flex-1 justify-center px-3 py-6 sm:px-6 sm:py-10">
-        <section
-          aria-label="Writing page"
-          className="lantern-panel flex w-full max-w-3xl flex-col rounded-xl p-5 sm:p-8 lg:p-12"
-          data-testid="writing-panel"
-        >
-          <p className="mb-4 text-xs tracking-wide" style={{ color: "var(--text-muted)" }}>
-            {activeScene.name} · {activeScene.ambienceLabel}
-          </p>
-          <label className="sr-only" htmlFor="lantern-editor-surface">
-            Document body
-          </label>
-          <textarea
-            id="lantern-editor-surface"
-            value={draftText}
-            onChange={(event) => setDraftText(event.target.value)}
-            placeholder="Begin writing here. The room will stay quiet while you work."
-            className="lantern-editor-typography min-h-[52vh] w-full flex-1 resize-none border-none bg-transparent outline-none placeholder:opacity-55"
-            style={{ color: "var(--text-primary)" }}
-            data-testid="editor-surface"
-          />
-        </section>
+      {/* Main content */}
+      <main className="relative z-10 flex flex-1 justify-center px-3 py-5 sm:px-6 sm:py-8">
+        {view === "library" ? (
+          <div className="w-full max-w-4xl">
+            <LibraryView
+              onOpenDoc={handleOpenDoc}
+              onNewDoc={handleNewDoc}
+              onOpenScenePicker={() => setScenePickerOpen(true)}
+              showBackupReminder={showBackupBanner}
+              onBackupNow={handleBackupEverything}
+              onDismissBackupReminder={() => void dismissBackupReminder()}
+            />
+          </div>
+        ) : (
+          <section
+            aria-label="Writing page"
+            className="lantern-panel flex w-full max-w-3xl flex-col rounded-xl p-4 sm:p-8 lg:p-10"
+            data-testid="writing-panel"
+          >
+            {showOnboarding && (
+              <div className="mb-6">
+                <OnboardingCard
+                  open={showOnboarding}
+                  onBegin={() => void dismissOnboarding()}
+                  onSkip={() => void dismissOnboarding()}
+                />
+              </div>
+            )}
+
+            {activeDoc ? (
+              <LanternEditor
+                key={`${activeDoc.id}-${editorResetKey}`}
+                docId={activeDoc.id}
+                mode={activeDoc.mode}
+                initialContent={activeDoc.contentJSON}
+                onSave={handleEditorSave}
+                onSaveStatusChange={setSaveStatus}
+                onWordCountChange={setLiveWords}
+              />
+            ) : (
+              <p className="text-sm" style={{ color: "var(--text-muted)" }}>
+                Preparing your page...
+              </p>
+            )}
+          </section>
+        )}
       </main>
 
       {/* Calm footer */}
@@ -247,13 +540,47 @@ export function App() {
         data-testid="lantern-footer"
       >
         <span data-testid="word-count">
-          {wordCount} {wordCount === 1 ? "word" : "words"}
+          {view === "editor"
+            ? `${liveWords} ${liveWords === 1 ? "word" : "words"}`
+            : `${docs.length} ${docs.length === 1 ? "document" : "documents"}`}
         </span>
         <div className="flex items-center gap-2">
           <Timer size={14} style={{ color: "var(--accent-scene)" }} aria-hidden="true" />
-          <span>25:00 sprint ready</span>
+          <span>{settings.sprint.durationMinutes}:00 sprint ready</span>
         </div>
       </footer>
+
+      <ScenePicker
+        open={scenePickerOpen}
+        activeSceneId={settings.sceneId}
+        themeMode={settings.themeMode}
+        onSelect={(id) => void setSceneId(id)}
+        onClose={() => setScenePickerOpen(false)}
+      />
+
+      <VersionHistoryDrawer
+        open={historyOpen}
+        docId={activeDoc?.id ?? null}
+        onClose={() => setHistoryOpen(false)}
+        onRestored={handleVersionRestored}
+      />
+
+      <SettingsDrawer
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onBackupEverything={handleBackupEverything}
+        onRestoreBackupFile={handleRestoreFile}
+        onExportAll={handleExportAll}
+        onClearAllData={handleClearAllData}
+      />
+
+      <RestoreBackupModal
+        payload={restoreState.payload}
+        summary={restoreState.summary}
+        error={restoreState.error}
+        onConfirm={handleConfirmRestore}
+        onClose={() => setRestoreState({ payload: null, summary: null, error: null })}
+      />
     </div>
   );
 }

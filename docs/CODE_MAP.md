@@ -1,4 +1,4 @@
-<!-- code-map-sha: c1cf689a5cbb | commit: fadbb58 -->
+<!-- code-map-sha: 45eb7bfb5f09 | commit: dc75330 -->
 
 # Code Map (Agent Navigation)
 
@@ -7,9 +7,9 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 
 ## Summary
 
-- Files indexed: 19
-- Total lines indexed: 1,917
-- Anchor index emitted for files over 300 lines: 0
+- Files indexed: 51
+- Total lines indexed: 10,286
+- Anchor index emitted for files over 300 lines: 15
 
 ### Areas
 
@@ -17,12 +17,19 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 |---|---:|---:|
 | `.` | 4 | 102 |
 | `eslint-rules` | 1 | 215 |
-| `scripts` | 2 | 516 |
+| `scripts` | 4 | 1,064 |
 | `src` | 1 | 29 |
-| `src/app` | 1 | 260 |
+| `src/app` | 1 | 587 |
+| `src/components/editor` | 3 | 1,096 |
+| `src/components/history` | 1 | 371 |
+| `src/components/library` | 3 | 635 |
+| `src/components/onboarding` | 1 | 268 |
+| `src/components/scenes` | 8 | 757 |
+| `src/components/settings` | 2 | 561 |
 | `src/components/ui` | 1 | 57 |
-| `src/lib` | 4 | 285 |
-| `src/styles` | 3 | 280 |
+| `src/lib` | 12 | 2,529 |
+| `src/stores` | 3 | 954 |
+| `src/styles` | 4 | 888 |
 | `src/test` | 1 | 6 |
 | `src/types` | 1 | 167 |
 
@@ -45,8 +52,10 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 
 | File | Lines | Purpose |
 |---|---:|---|
+| `pixelize-scenes.mjs` | 327 | Deterministic 320x180 16-color Bayer WebP scene pipeline |
+| `verify-ui.mjs` | 287 | Lantern Playwright UI Verification Drive (Wave 1+) |
 | `generate-code-map.mjs` | 275 | Agent Navigation Map Generator |
-| `verify-ui.mjs` | 241 | Lantern Playwright UI Verification Drive |
+| `scene-palettes.mjs` | 175 | Explicit <=16-color palettes for all six Lantern scenes |
 
 ## src
 
@@ -58,7 +67,55 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 
 | File | Lines | Purpose |
 |---|---:|---|
-| `App.tsx` | 260 | Lantern M0 application shell |
+| `App.tsx` | 587 | Lantern Wave 1 integrated application shell |
+
+## src/components/editor
+
+| File | Lines | Purpose |
+|---|---:|---|
+| `EditorToolbar.tsx` | 399 | Google Docs-style compact formatting toolbar |
+| `EditorBubbleMenu.tsx` | 395 | Reedsy-style floating selection menu (bottom bar on < 640px) |
+| `LanternEditor.tsx` | 302 | Core TipTap rich-text editor with autosave and momentum hooks |
+
+## src/components/history
+
+| File | Lines | Purpose |
+|---|---:|---|
+| `VersionHistoryDrawer.tsx` | 371 | Browse, preview, copy, and restore document snapshots |
+
+## src/components/library
+
+| File | Lines | Purpose |
+|---|---:|---|
+| `LibraryView.tsx` | 399 | Home library, mode starters, import dropzone, search, Trash |
+| `TrashView.tsx` | 166 | Soft-deleted documents with restore and confirmed purge |
+| `BackupReminder.tsx` | 70 | Calm library-only backup prompt |
+
+## src/components/onboarding
+
+| File | Lines | Purpose |
+|---|---:|---|
+| `OnboardingCard.tsx` | 268 | Calm skippable 3-step first-run welcome card |
+
+## src/components/scenes
+
+| File | Lines | Purpose |
+|---|---:|---|
+| `SceneStage.tsx` | 174 | Uniform pixel-art stage with crossfade and Living Scene overlays |
+| `ScenePicker.tsx` | 153 | Slide-over scene selector drawer (zero floating pills) |
+| `overlays/NeonDeskOverlay.tsx` | 80 | Living Scene overlay for Neon Desk |
+| `overlays/RainyCafeOverlay.tsx` | 80 | Living Scene overlay for Rainy Cafe |
+| `overlays/NightForestOverlay.tsx` | 76 | Living Scene overlay for Night Forest |
+| `overlays/FujiWindowOverlay.tsx` | 68 | Living Scene overlay for Fuji Window |
+| `overlays/EmberCabinOverlay.tsx` | 64 | Living Scene overlay for Ember Cabin |
+| `overlays/LamplightFieldOverlay.tsx` | 62 | Living Scene overlay for Lamplight Field |
+
+## src/components/settings
+
+| File | Lines | Purpose |
+|---|---:|---|
+| `SettingsDrawer.tsx` | 387 | Calm right-hand settings slide-over drawer |
+| `RestoreBackupModal.tsx` | 174 | Preview and confirm merge or replace backup restore |
 
 ## src/components/ui
 
@@ -70,18 +127,35 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 
 | File | Lines | Purpose |
 |---|---:|---|
+| `__tests__/exportImportBackup.test.ts` | 511 | Export, import, and backup/restore test suite |
+| `backup.ts` | 396 | Full backup, schema validation, merge/replace restore, reminder |
+| `import.ts` | 393 | Boundary-validated .md and .txt document importer |
+| `export.ts` | 362 | Markdown, plain text, HTML, and PDF export serializers |
+| `__tests__/wordCount.test.ts` | 189 | Unit tests for countWords and extractPlainText |
+| `__tests__/snapshots.test.ts` | 181 | Tiered snapshot retention and Dexie persistence tests |
+| `snapshots.ts` | 126 | Document snapshots and tiered retention policy |
+| `wordCount.ts` | 86 | Pure word count and TipTap plain text extraction helpers |
 | `__tests__/db.test.ts` | 81 | M0 Dexie schema, defaults, and opacity floor tests |
 | `db.ts` | 76 | Dexie IndexedDB schema and persistence helpers |
 | `storage.ts` | 67 | Tauri-ready storage and file export adapter |
 | `scenes.ts` | 61 | Canonical six-scene metadata registry |
 
+## src/stores
+
+| File | Lines | Purpose |
+|---|---:|---|
+| `useDocuments.ts` | 391 | Zustand document library, Trash, snapshot, and import store |
+| `useSettings.ts` | 324 | Persistent Lantern settings Zustand store and DOM sync |
+| `__tests__/useSettings.test.ts` | 239 | Unit tests for persistent settings store and DOM sync |
+
 ## src/styles
 
 | File | Lines | Purpose |
 |---|---:|---|
+| `editor.css` | 382 | TipTap ProseMirror typography, toolbar, bubble menu, and mode styles |
+| `scenes.css` | 294 | 16-color palettes, SceneStage, Living Scene rules, and ambient motion |
 | `app.css` | 108 | Base layout, typography, accessibility, and responsive primitives |
 | `tokens.css` | 104 | Lantern design tokens (Night, Paper, Typography, Scene Accents) |
-| `scenes.css` | 68 | SceneStage palettes, base backdrops, Paper scrim, and Living Scene hooks |
 
 ## src/test
 
@@ -97,7 +171,119 @@ Regenerate with `npm run map:code`. Verify freshness with `npm run map:code:chec
 
 ## Anchor Index
 
-No files currently exceed 300 lines.
+### `src/app/App.tsx` (587 lines)
+
+- 32: `BackupSummary` | 41: `BackupPayload` | 42: `Doc`
+- 43: `WritingMode` | 46: `ViewMode` | 50: `App`
+- 241: `toggleTheme`
+
+### `src/lib/__tests__/exportImportBackup.test.ts` (511 lines)
+
+- 28: `FileExportRequest` | 29: `StorageAdapter` | 34: `Doc`
+- 35: `Project` | 36: `Snapshot` | 39: `makeDoc`
+
+### `src/components/editor/EditorToolbar.tsx` (399 lines)
+
+- 30: `EditorToolbarProps` | 34: `ParagraphStyleValue` | 36: `NormalizedLinkResult`
+- 49: `normalizeLinkUrl` | 87: `getParagraphStyle` | 94: `keepEditorSelection`
+- 98: `ToolbarButtonProps` | 108: `ToolbarButton` | 135: `EditorToolbar`
+- 155: `handleStyleChange` | 170: `toggleLinkPopover` | 184: `closeLinkPopover`
+- 190: `applyLink` | 210: `removeLink` | 217: `handleLinkKeyDown`
+
+### `src/components/library/LibraryView.tsx` (399 lines)
+
+- 11: `LibraryViewProps` | 29: `SortOrder` | 31: `getGreeting`
+- 38: `formatUpdatedAt` | 47: `LibraryView` | 91: `handleImportFiles`
+- 106: `handleDragOver` | 110: `handleDragLeave` | 113: `handleDrop`
+- 118: `handleBackupClick`
+
+### `src/lib/backup.ts` (396 lines)
+
+- 10: `BackupPayload` | 11: `Doc` | 12: `EditorFont`
+- 13: `Project` | 14: `SceneId` | 15: `Settings`
+- 16: `Snapshot` | 17: `SnapshotReason` | 18: `ThemeMode`
+- 19: `TypingPackId` | 20: `WritingMode` | 36: `BackupSummary`
+- 43: `BackupValidationResult` | 47: `RestoreResult` | 53: `isObj`
+- 56: `isNum` | 58: `isValidDoc` | 68: `isValidProject`
+- 75: `isValidSnapshot` | 83: `pickEnum` | 87: `sanitizeSettings`
+- 147: `createBackupPayload` | 172: `downloadFullBackup` | 193: `validateBackupText`
+- 260: `docsDiffer` | 271: `restoreBackup` | 369: `parseDateKeyToUtcMs`
+- 378: `shouldShowBackupReminder`
+
+### `src/components/editor/EditorBubbleMenu.tsx` (395 lines)
+
+- 29: `EditorBubbleMenuProps` | 35: `readIsSmallScreen` | 42: `keepSelection`
+- 46: `BubbleButtonItem` | 56: `EditorBubbleMenu` | 75: `onChange`
+- 88: `syncSelection` | 121: `openLinkInput` | 129: `closeLinkInput`
+- 135: `applyLink` | 152: `removeLink` | 159: `handleLinkKeyDown`
+
+### `src/lib/import.ts` (393 lines)
+
+- 9: `ParsedDocument` | 16: `ImportFileResult` | 20: `MarkEntry`
+- 22: `countWords` | 27: `stripRawHtml` | 35: `isSafeLinkHref`
+- 52: `appendMark` | 58: `parseInlineMarkdown` | 62: `pushPlainText`
+- 135: `isBlockStarter` | 148: `parseMarkdownBlocks` | 163: `language`
+- 215: `itemText` | 269: `parseMarkdownToJSON` | 292: `parsePlainTextToJSON`
+- 317: `readFileBytes` | 335: `validateAndParseImportFile`
+
+### `src/stores/useDocuments.ts` (391 lines)
+
+- 12: `Doc` | 13: `Snapshot` | 14: `SnapshotReason`
+- 15: `WritingMode` | 20: `CreateDocOptions` | 29: `SaveDocContentPayload`
+- 36: `ImportDocsSummary` | 41: `DocumentsState` | 61: `heading`
+- 67: `para` | 70: `buildStarterTemplate` | 129: `sortUpdatedDesc`
+- 130: `sortDeletedDesc` | 133: `recordActiveWriteDay`
+
+### `src/components/settings/SettingsDrawer.tsx` (387 lines)
+
+- 10: `SettingsDrawerProps` | 39: `formatBackupTimestamp` | 49: `SliderFieldProps`
+- 62: `SliderField` | 75: `SettingsDrawer` | 95: `handleKeyDown`
+- 112: `runDataAction` | 133: `handleFileChange`
+
+### `src/styles/editor.css` (382 lines)
+
+- 1: `editor.css - TipTap ProseMirror typography, toolbar, bubble menu, and mode styles`
+
+### `src/components/history/VersionHistoryDrawer.tsx` (371 lines)
+
+- 12: `VersionHistoryDrawerProps` | 19: `SnapshotGroup` | 27: `getDayGroupLabel`
+- 43: `formatTime` | 50: `formatReasonLabel` | 66: `formatWordDelta`
+- 73: `VersionHistoryDrawer` | 111: `handleKeyDown` | 148: `handleRestore`
+- 164: `handleCopy`
+
+### `src/lib/export.ts` (362 lines)
+
+- 8: `ExportFormat` | 12: `slugifyTitle` | 24: `formatLocalDateStamp`
+- 31: `buildExportFilename` | 41: `escapeHtml` | 50: `sanitizeHref`
+- 68: `clampHeadingLevel` | 72: `wrapInlineCode` | 78: `serializeMarksToMarkdown`
+- 96: `serializeInlineToMarkdown` | 107: `serializeListToMarkdown` | 137: `serializeBlockToMarkdown`
+- 147: `inner` | 157: `code` | 170: `serializeToMarkdown`
+- 179: `extractInlinePlainText` | 190: `extractBlockPlainText` | 208: `extractPlainText`
+- 217: `serializeInlineToHtml` | 241: `serializeBlockToHtml` | 250: `items`
+- 279: `serializeToHtml` | 303: `bodyHtml` | 336: `exportDoc`
+
+### `scripts/pixelize-scenes.mjs` (327 lines)
+
+- 29: `clampByte` | 31: `mixRgb` | 36: `hash2d`
+- 42: `Canvas320` | 51: `idx` | 82: `d2`
+- 99: `paintEmberCabin` | 124: `paintRainyCafe` | 148: `paintNightForest`
+- 167: `paintLamplightField` | 192: `paintNeonDesk` | 210: `paintFujiWindow`
+- 238: `quantizeBayer` | 244: `delta` | 271: `loadOrGenerateSceneBuffer`
+- 288: `run`
+
+### `src/stores/useSettings.ts` (324 lines)
+
+- 9: `EditorFont` | 10: `SceneId` | 11: `Settings`
+- 12: `ThemeMode` | 30: `clampNumber` | 35: `clampFontSize`
+- 39: `clampMeasure` | 43: `clampLineHeight` | 53: `clampVolume`
+- 58: `clampSprintDuration` | 69: `normalizeGoalWords` | 75: `normalizeDateIso`
+- 76: `candidate` | 83: `normalizeSettings` | 133: `applySettingsToDocument`
+- 151: `persistSettings` | 159: `SettingsStoreState` | 176: `commit`
+
+### `src/components/editor/LanternEditor.tsx` (302 lines)
+
+- 22: `LanternEditorSavePayload` | 28: `LanternEditorProps` | 50: `getModePlaceholder`
+- 54: `LanternEditor` | 268: `handleVisibilityChange` | 274: `handlePageHide`
 
 ## Entry Points
 

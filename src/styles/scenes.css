@@ -1,67 +1,293 @@
 /* =============================================
- * scenes.css - SceneStage palettes, base backdrops, Paper scrim, and Living Scene hooks
+ * scenes.css - 16-color palettes, SceneStage, Living Scene rules, and ambient motion
  * ============================================= */
 
-/* M0 base stage styling (expanded by atmosphere-art worker with 16-color palettes and overlays) */
+/* ---- 16-Color Scene Palettes ---- */
+[data-scene="ember-cabin"] {
+  --c-0: #070a14; --c-1: #0b1020; --c-2: #10182a; --c-3: #162030;
+  --c-4: #1e2c3c; --c-5: #263547; --c-6: #1c1412; --c-7: #2a1e18;
+  --c-8: #3a2a22; --c-9: #523b2e; --c-10: #704c34; --c-11: #9a5d0c;
+  --c-12: #c97b22; --c-13: #e39a3b; --c-14: #f5b85c; --c-15: #fce2a6;
+  --accent-scene: #f5b85c;
+}
+[data-theme="paper"][data-scene="ember-cabin"],
+[data-theme="paper"] [data-scene="ember-cabin"] { --accent-scene: #9a5d0c; }
+
+[data-scene="rainy-cafe"] {
+  --c-0: #0d0a10; --c-1: #141018; --c-2: #1d1622; --c-3: #2b1e28;
+  --c-4: #3e2a34; --c-5: #573b42; --c-6: #242f36; --c-7: #394f56;
+  --c-8: #597578; --c-9: #8fb3a9; --c-10: #9c4a32; --c-11: #b86848;
+  --c-12: #d4875e; --c-13: #e8a87c; --c-14: #f4cca6; --c-15: #f8ead8;
+  --accent-scene: #e8a87c;
+}
+[data-theme="paper"][data-scene="rainy-cafe"],
+[data-theme="paper"] [data-scene="rainy-cafe"] { --accent-scene: #9c4a32; }
+
+[data-scene="night-forest"] {
+  --c-0: #040b09; --c-1: #071410; --c-2: #0b1e19; --c-3: #102822;
+  --c-4: #16382e; --c-5: #1f4d3d; --c-6: #156e5c; --c-7: #2b6b56;
+  --c-8: #3d8c74; --c-9: #52b89c; --c-10: #6ee7c8; --c-11: #b4f7e4;
+  --c-12: #13222b; --c-13: #1e3640; --c-14: #2f505c; --c-15: #dffaf2;
+  --accent-scene: #6ee7c8;
+}
+[data-theme="paper"][data-scene="night-forest"],
+[data-theme="paper"] [data-scene="night-forest"] { --accent-scene: #156e5c; }
+
+[data-scene="lamplight-field"] {
+  --c-0: #060812; --c-1: #0a0e1c; --c-2: #11182e; --c-3: #1b2542;
+  --c-4: #293556; --c-5: #151a12; --c-6: #232a1c; --c-7: #313b25;
+  --c-8: #3e4a2f; --c-9: #59643c; --c-10: #7c7d44; --c-11: #8c620a;
+  --c-12: #bd8c2d; --c-13: #dbab4c; --c-14: #f2c66d; --c-15: #fcf0c8;
+  --accent-scene: #f2c66d;
+}
+[data-theme="paper"][data-scene="lamplight-field"],
+[data-theme="paper"] [data-scene="lamplight-field"] { --accent-scene: #8c620a; }
+
+[data-scene="neon-desk"] {
+  --c-0: #030608; --c-1: #05090b; --c-2: #091117; --c-3: #0e1b24;
+  --c-4: #152936; --c-5: #1a3a4a; --c-6: #244f63; --c-7: #346b82;
+  --c-8: #0c291b; --c-9: #104728; --c-10: #136e3b; --c-11: #239c58;
+  --c-12: #36cf78; --c-13: #5cff9d; --c-14: #b2ffd0; --c-15: #488ba3;
+  --accent-scene: #5cff9d;
+}
+[data-theme="paper"][data-scene="neon-desk"],
+[data-theme="paper"] [data-scene="neon-desk"] { --accent-scene: #136e3b; }
+
+[data-scene="fuji-window"] {
+  --c-0: #100914; --c-1: #170e1c; --c-2: #211326; --c-3: #2a1730;
+  --c-4: #3d2142; --c-5: #582c52; --c-6: #7a3958; --c-7: #9b3d4a;
+  --c-8: #c25f6c; --c-9: #db8284; --c-10: #f2a3a0; --c-11: #f7c5b8;
+  --c-12: #362944; --c-13: #594866; --c-14: #d8cfc0; --c-15: #f5e2c4;
+  --accent-scene: #f2a3a0;
+}
+[data-theme="paper"][data-scene="fuji-window"],
+[data-theme="paper"] [data-scene="fuji-window"] { --accent-scene: #9b3d4a; }
+
+/* ---- Core SceneStage, Crossfade, Scrim, and Pause ---- */
 .lantern-scene-stage {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  pointer-events: none;
-  background-color: var(--bg-deep);
+  position: fixed; inset: 0; z-index: 0; overflow: hidden;
+  pointer-events: none; background-color: var(--c-1, var(--bg-deep));
+  contain: layout paint style;
 }
-
-.lantern-scene-stage[data-scene="ember-cabin"] {
-  background: radial-gradient(circle at 18% 72%, rgba(245, 184, 92, 0.16), transparent 44%),
-    linear-gradient(180deg, #090d1a 0%, #0b1020 55%, #161824 100%);
-}
-
-.lantern-scene-stage[data-scene="rainy-cafe"] {
-  background: radial-gradient(circle at 82% 24%, rgba(232, 168, 124, 0.16), transparent 42%),
-    linear-gradient(180deg, #141018 0%, #1c1522 58%, #15121a 100%);
-}
-
-.lantern-scene-stage[data-scene="night-forest"] {
-  background: radial-gradient(circle at 22% 76%, rgba(110, 231, 200, 0.14), transparent 44%),
-    linear-gradient(180deg, #06110e 0%, #071410 56%, #0d231c 100%);
-}
-
-.lantern-scene-stage[data-scene="lamplight-field"] {
-  background: radial-gradient(circle at 24% 48%, rgba(242, 198, 109, 0.16), transparent 42%),
-    linear-gradient(180deg, #0a0e1c 0%, #10162b 62%, #181f16 100%);
-}
-
-.lantern-scene-stage[data-scene="neon-desk"] {
-  background: radial-gradient(circle at 84% 72%, rgba(92, 255, 157, 0.14), transparent 42%),
-    linear-gradient(180deg, #05090b 0%, #0b171f 58%, #070d11 100%);
-}
-
-.lantern-scene-stage[data-scene="fuji-window"] {
-  background: radial-gradient(circle at 78% 78%, rgba(242, 163, 160, 0.18), transparent 45%),
-    linear-gradient(180deg, #1c1122 0%, #2a1730 58%, #1a1020 100%);
-}
-
+.lantern-scene-stage-thumb { position: relative; inset: auto; width: 100%; height: 100%; }
+.lantern-scene-layer { position: absolute; inset: 0; }
+.lantern-scene-layer-departing { z-index: 1; }
+.lantern-scene-layer-entering { z-index: 2; animation: lantern-scene-crossfade 1.2s ease both; }
 .lantern-scene-base-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  image-rendering: pixelated;
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; image-rendering: pixelated; display: block;
 }
-
+.lantern-overlay,
+.lantern-scene-overlay-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.lantern-scene-glow {
+  position: absolute; inset: 0; z-index: 3;
+  opacity: calc(var(--momentum, 0) * 0.14);
+  background: radial-gradient(circle at 50% 88%, var(--accent-scene), transparent 62%);
+  transition: opacity 2.4s ease;
+}
 .lantern-scene-scrim {
-  position: absolute;
-  inset: 0;
+  position: absolute; inset: 0; z-index: 4;
   background-color: var(--bg-scene-scrim);
   transition: background-color 400ms ease;
 }
+.lantern-scene-stage[data-theme="paper"] .lantern-scene-scrim {
+  background-color: var(--bg-scene-scrim, rgba(246, 240, 226, 0.38));
+}
+.lantern-scene-stage-thumb .lantern-scene-scrim { opacity: 0.45; }
+.lantern-drawer-backdrop { background-color: rgba(4, 7, 15, 0.55); }
+.lantern-scene-card:hover { border-color: var(--border-strong); }
+.lantern-scene-paused,
+.lantern-scene-paused * { animation-play-state: paused !important; }
+@keyframes lantern-scene-crossfade { from { opacity: 0; } to { opacity: 1; } }
 
-.lantern-scene-glow {
-  position: absolute;
-  inset: 0;
-  opacity: calc(var(--momentum, 0) * 0.22);
-  background: radial-gradient(circle at 50% 85%, var(--accent-scene), transparent 65%);
-  transition: opacity 2s ease;
+/* Shared Living Scene transition timing (>= 2s) */
+.ec-window, .rc-steam-sprint, .nf-firefly-threshold,
+.lf-star-sprint, .nd-monitor-sprint, .fw-star-sprint { transition: opacity 2.4s ease; }
+
+/* ---- 1. Ember Cabin ---- */
+.ec-hearth-pulse {
+  position: absolute; inset: 0; opacity: 0.14;
+  background: radial-gradient(circle at 24% 68%, var(--c-14), transparent 28%);
+  animation: ec-candle-pulse 8s ease-in-out infinite;
+}
+.ec-momentum-glow {
+  position: absolute; inset: 0; transition: opacity 2.4s ease;
+  background: radial-gradient(circle at 24% 68%, var(--c-15), transparent 34%);
+  opacity: calc(var(--momentum, 0) * 0.24);
+}
+.ec-pine-sway-left { animation: ec-sway 15s ease-in-out infinite; transform-origin: 10% 90%; }
+.ec-pine-sway-right { animation: ec-sway 18s ease-in-out infinite reverse; transform-origin: 92% 90%; }
+.ec-window-q1 { opacity: calc(clamp(0, (var(--sprint-progress, 0) - 0.24) * 100, 1) * 0.25); }
+.ec-window-q2 { opacity: calc(clamp(0, (var(--sprint-progress, 0) - 0.49) * 100, 1) * 0.25); }
+.ec-window-q3 { opacity: calc(clamp(0, (var(--sprint-progress, 0) - 0.74) * 100, 1) * 0.25); }
+.ec-window-q4 { opacity: calc(clamp(0, (var(--sprint-progress, 0) - 0.99) * 100, 1) * 0.25); }
+.ec-ember { opacity: 0; }
+.ec-ember-1 { animation: ec-ember-rise 10s linear infinite; }
+.ec-ember-2 { animation: ec-ember-rise 13s linear 2s infinite; }
+.ec-ember-3 { animation: ec-ember-rise 11s linear 4.5s infinite; }
+.ec-ember-4 { animation: ec-ember-rise 15s linear 1.2s infinite; }
+.ec-ember-5 { animation: ec-ember-rise 12s linear 6s infinite; }
+.ec-ember-6 { animation: ec-ember-rise 16s linear 8s infinite; }
+@keyframes ec-candle-pulse { 0%, 100% { opacity: 0.12; transform: scale(1); } 50% { opacity: 0.22; transform: scale(1.03); } }
+@keyframes ec-sway { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(1.5px); } }
+@keyframes ec-ember-rise {
+  0% { transform: translate(0, 0); opacity: 0; }
+  15% { opacity: 0.65; }
+  75% { opacity: 0.35; }
+  100% { transform: translate(5px, -34px); opacity: 0; }
+}
+
+/* ---- 2. Rainy Cafe ---- */
+.rc-lamp-ambient {
+  position: absolute; inset: 0; opacity: 0.14;
+  background: radial-gradient(circle at 16% 20%, var(--c-13), transparent 24%),
+    radial-gradient(circle at 84% 20%, var(--c-13), transparent 24%);
+  animation: rc-lamp-flicker 11s ease-in-out infinite;
+}
+.rc-lamp-momentum {
+  position: absolute; inset: 0; transition: opacity 2.4s ease;
+  background: radial-gradient(circle at 16% 24%, var(--c-14), transparent 30%),
+    radial-gradient(circle at 84% 24%, var(--c-14), transparent 30%);
+  opacity: calc(var(--momentum, 0) * 0.23);
+}
+.rc-rain-group { opacity: calc(0.36 - var(--momentum, 0) * 0.16); transition: opacity 2.4s ease; }
+.rc-rain-layer-a { animation: rc-rain-fall 7s linear infinite; }
+.rc-rain-layer-b { animation: rc-rain-fall 11s linear 3.5s infinite; }
+.rc-steam-ambient { animation: rc-steam-rise 10s ease-in-out infinite; }
+.rc-steam-sprint { animation: rc-steam-rise 12s ease-in-out infinite; }
+.rc-steam-q1 { opacity: calc(clamp(0, (var(--sprint-progress, 0) - 0.24) * 100, 1) * 0.24); }
+.rc-steam-q2 { opacity: calc(clamp(0, (var(--sprint-progress, 0) - 0.49) * 100, 1) * 0.24); }
+.rc-steam-q3 { opacity: calc(clamp(0, (var(--sprint-progress, 0) - 0.74) * 100, 1) * 0.24); }
+.rc-steam-q4 { opacity: calc(clamp(0, (var(--sprint-progress, 0) - 0.99) * 100, 1) * 0.24); }
+@keyframes rc-lamp-flicker { 0%, 100% { opacity: 0.13; } 45% { opacity: 0.2; } 70% { opacity: 0.15; } }
+@keyframes rc-rain-fall {
+  0% { transform: translate(3px, -16px); opacity: 0; }
+  12% { opacity: 1; }
+  88% { opacity: 0.9; }
+  100% { transform: translate(-4px, 26px); opacity: 0; }
+}
+@keyframes rc-steam-rise { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+
+/* ---- 3. Night Forest ---- */
+.nf-canopy-breath {
+  position: absolute; inset: 0; opacity: 0.12;
+  background: radial-gradient(circle at 12% 86%, var(--c-9), transparent 30%),
+    radial-gradient(circle at 88% 86%, var(--c-9), transparent 30%);
+  animation: nf-breath 14s ease-in-out infinite;
+}
+.nf-sprint-foliage-glow {
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 16% 90%, var(--c-10), transparent 44%),
+    radial-gradient(circle at 84% 90%, var(--c-10), transparent 44%),
+    radial-gradient(circle at 50% 96%, var(--c-8), transparent 42%);
+  opacity: calc(var(--sprint-progress, 0) * 0.24);
+  transform: scale(calc(0.96 + var(--sprint-progress, 0) * 0.08));
+  transition: opacity 2.6s ease, transform 2.6s ease;
+}
+.nf-fern-spores { opacity: calc(var(--sprint-progress, 0) * 0.25); transition: opacity 2.6s ease; }
+.nf-firefly-base-1 { animation: nf-drift-a 12s ease-in-out infinite; }
+.nf-firefly-base-2 { animation: nf-drift-b 15s ease-in-out 2s infinite; }
+.nf-firefly-base-3 { animation: nf-drift-a 17s ease-in-out 4s infinite; }
+.nf-firefly-base-4 { animation: nf-drift-b 14s ease-in-out 6s infinite; }
+.nf-firefly-drift-a { animation: nf-drift-a 13s ease-in-out infinite; }
+.nf-firefly-drift-b { animation: nf-drift-b 16s ease-in-out infinite; }
+.nf-firefly-drift-c { animation: nf-drift-a 11s ease-in-out 3s infinite; }
+.nf-firefly-drift-d { animation: nf-drift-b 18s ease-in-out 1s infinite; }
+.nf-firefly-m2 { opacity: calc(clamp(0, (var(--momentum, 0) - 0.19) * 100, 1) * 0.25); }
+.nf-firefly-m4 { opacity: calc(clamp(0, (var(--momentum, 0) - 0.39) * 100, 1) * 0.25); }
+.nf-firefly-m6 { opacity: calc(clamp(0, (var(--momentum, 0) - 0.59) * 100, 1) * 0.25); }
+.nf-firefly-m8 { opacity: calc(clamp(0, (var(--momentum, 0) - 0.79) * 100, 1) * 0.25); }
+@keyframes nf-breath { 0%, 100% { opacity: 0.1; } 50% { opacity: 0.2; } }
+@keyframes nf-drift-a { 0%, 100% { transform: translate(0, 0); opacity: 0.4; } 50% { transform: translate(6px, -7px); opacity: 0.9; } }
+@keyframes nf-drift-b { 0%, 100% { transform: translate(0, 0); opacity: 0.35; } 50% { transform: translate(-6px, -5px); opacity: 0.85; } }
+
+/* ---- 4. Lamplight Field ---- */
+.lf-lamp-breath {
+  position: absolute; inset: 0; opacity: 0.16;
+  background: radial-gradient(circle at 19% 32%, var(--c-14), transparent 28%);
+  animation: lf-halo-breath 10s ease-in-out infinite;
+}
+.lf-lamp-momentum {
+  position: absolute; inset: 0; transform-origin: 19% 34%;
+  background: radial-gradient(circle at 19% 34%, var(--c-15), transparent 36%);
+  opacity: calc(var(--momentum, 0) * 0.23);
+  transform: scale(calc(1 + var(--momentum, 0) * 0.08));
+  transition: opacity 2.4s ease, transform 2.6s ease;
+}
+.lf-star-twinkle-1 { animation: lf-twinkle 13s ease-in-out infinite; }
+.lf-star-twinkle-2 { animation: lf-twinkle 17s ease-in-out 4s infinite; }
+.lf-star-twinkle-3 { animation: lf-twinkle 19s ease-in-out 8s infinite; }
+.lf-star-s1 { opacity: calc(clamp(0, (var(--sprint-progress, 0) - 0.24) * 100, 1) * 0.25); }
+.lf-star-s2 { opacity: calc(clamp(0, (var(--sprint-progress, 0) - 0.49) * 100, 1) * 0.25); }
+.lf-star-s3 { opacity: calc(clamp(0, (var(--sprint-progress, 0) - 0.74) * 100, 1) * 0.25); }
+.lf-star-s4 { opacity: calc(clamp(0, (var(--sprint-progress, 0) - 0.99) * 100, 1) * 0.25); }
+.lf-grass-sway-a { animation: lf-grass 9s ease-in-out infinite; transform-origin: 20% 100%; }
+.lf-grass-sway-b { animation: lf-grass 13s ease-in-out 2s infinite; transform-origin: 84% 100%; }
+@keyframes lf-halo-breath { 0%, 100% { opacity: 0.14; transform: scale(1); } 50% { opacity: 0.22; transform: scale(1.04); } }
+@keyframes lf-twinkle { 0%, 84%, 100% { opacity: 0.3; } 92% { opacity: 0.9; } }
+@keyframes lf-grass { 0%, 100% { transform: skewX(0deg); } 50% { transform: skewX(2.5deg); } }
+
+/* ---- 5. Neon Desk ---- */
+.nd-city-haze {
+  position: absolute; inset: 0; opacity: 0.12;
+  background: radial-gradient(circle at 50% 42%, var(--c-6), transparent 48%);
+  animation: nd-haze-drift 18s ease-in-out infinite;
+}
+.nd-phosphor-glow {
+  position: absolute; inset: 0; transition: opacity 2.4s ease;
+  background: radial-gradient(circle at 12% 64%, var(--c-13), transparent 28%),
+    radial-gradient(circle at 88% 64%, var(--c-13), transparent 28%);
+  opacity: calc(var(--momentum, 0) * 0.23);
+}
+.nd-scanlines { animation: nd-scanline-sweep 12s linear infinite; }
+.nd-cursor-block { animation: nd-cursor-blink 6s ease-in-out infinite; }
+.nd-status-leds { animation: nd-led-pulse 8s ease-in-out infinite; }
+.nd-code-scroll-wrap { opacity: calc(var(--momentum, 0) * 0.24); transition: opacity 2.4s ease; }
+.nd-code-scroll { animation: nd-code-pan 10s linear infinite; }
+.nd-monitor-q1 { opacity: calc(clamp(0, (var(--sprint-progress, 0) - 0.24) * 100, 1) * 0.25); }
+.nd-monitor-q2 { opacity: calc(clamp(0, (var(--sprint-progress, 0) - 0.49) * 100, 1) * 0.25); }
+.nd-monitor-q3 { opacity: calc(clamp(0, (var(--sprint-progress, 0) - 0.74) * 100, 1) * 0.25); }
+.nd-monitor-q4 { opacity: calc(clamp(0, (var(--sprint-progress, 0) - 0.99) * 100, 1) * 0.25); }
+@keyframes nd-haze-drift { 0%, 100% { transform: translateX(-2%); opacity: 0.1; } 50% { transform: translateX(2%); opacity: 0.18; } }
+@keyframes nd-scanline-sweep { 0% { transform: translateY(0); opacity: 0.18; } 100% { transform: translateY(18px); opacity: 0.05; } }
+@keyframes nd-cursor-blink { 0%, 45%, 100% { opacity: 0.85; } 55%, 90% { opacity: 0.15; } }
+@keyframes nd-led-pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.95; } }
+@keyframes nd-code-pan { 0% { transform: translateY(2px); } 100% { transform: translateY(-4px); } }
+
+/* ---- 6. Fuji Window ---- */
+.fw-twilight-veil {
+  position: absolute; inset: 0; transition: opacity 2.8s ease;
+  background: linear-gradient(180deg, var(--c-1) 0%, var(--c-3) 48%, transparent 78%);
+  opacity: calc(var(--sprint-progress, 0) * 0.22);
+}
+.fw-desk-lamp-glow {
+  position: absolute; inset: 0; transition: opacity 2.4s ease;
+  background: radial-gradient(circle at 87% 82%, var(--c-15), transparent 28%);
+  opacity: calc(var(--momentum, 0) * 0.24);
+}
+.fw-cloud-drift-a { animation: fw-cloud 16s ease-in-out infinite; }
+.fw-cloud-drift-b { animation: fw-cloud 20s ease-in-out 4s infinite reverse; }
+.fw-bird-glide { animation: fw-bird 19s linear infinite; }
+.fw-curtain-left { animation: fw-curtain 12s ease-in-out infinite; }
+.fw-curtain-right { animation: fw-curtain 12s ease-in-out infinite reverse; }
+.fw-star-q1 { opacity: calc(clamp(0, (var(--sprint-progress, 0) - 0.24) * 100, 1) * 0.25); }
+.fw-star-q2 { opacity: calc(clamp(0, (var(--sprint-progress, 0) - 0.49) * 100, 1) * 0.25); }
+.fw-star-q3 { opacity: calc(clamp(0, (var(--sprint-progress, 0) - 0.74) * 100, 1) * 0.25); }
+.fw-star-q4 { opacity: calc(clamp(0, (var(--sprint-progress, 0) - 0.99) * 100, 1) * 0.25); }
+@keyframes fw-cloud { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(10px); } }
+@keyframes fw-bird {
+  0% { transform: translate(0, 0); opacity: 0; }
+  12% { opacity: 0.45; }
+  85% { opacity: 0.4; }
+  100% { transform: translate(92px, -8px); opacity: 0; }
+}
+@keyframes fw-curtain { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(1.5px); } }
+
+/* ---- Reduced Motion: halt all motion; keep static opacity glow shifts ---- */
+@media (prefers-reduced-motion: reduce) {
+  .lantern-scene-stage *,
+  .lantern-scene-layer-entering { animation: none !important; }
+  .ec-embers, .rc-rain-group, .nf-firefly, .nd-scanlines,
+  .nd-code-scroll-wrap, .fw-cloud-drift-a, .fw-cloud-drift-b,
+  .fw-bird-glide { opacity: 0 !important; }
 }
